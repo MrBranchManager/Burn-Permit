@@ -3,14 +3,36 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThemeProvider } from "@/components/theme-provider";
+
 import NotFound from "@/pages/not-found";
+import LandingPage from "@/pages/landing";
+import CheckStatusPage from "@/pages/check-status";
+import ApplyPage from "@/pages/apply";
+import MyPermitsPage from "@/pages/my-permits";
+import AdminDashboard from "@/pages/admin/dashboard";
+import AdminPermitsPage from "@/pages/admin/permits";
+import AdminZonesPage from "@/pages/admin/zones";
+import AppAdminDashboard from "@/pages/app-admin/dashboard";
+import AppAdminUsersPage from "@/pages/app-admin/users";
+import AuditLogsPage from "@/pages/app-admin/audit";
 
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
+      <Route path="/" component={LandingPage} />
+      <Route path="/check-status" component={CheckStatusPage} />
+      <Route path="/apply" component={ApplyPage} />
+      <Route path="/my-permits" component={MyPermitsPage} />
+      
+      <Route path="/admin/dashboard" component={AdminDashboard} />
+      <Route path="/admin/permits" component={AdminPermitsPage} />
+      <Route path="/admin/zones" component={AdminZonesPage} />
+      
+      <Route path="/app-admin/dashboard" component={AppAdminDashboard} />
+      <Route path="/app-admin/users" component={AppAdminUsersPage} />
+      <Route path="/app-admin/audit" component={AuditLogsPage} />
+      
       <Route component={NotFound} />
     </Switch>
   );
@@ -18,12 +40,14 @@ function Router() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ThemeProvider defaultTheme="system" storageKey="burn-permit-theme">
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 
