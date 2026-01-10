@@ -10,6 +10,7 @@ import LandingPage from "@/pages/landing";
 import CheckStatusPage from "@/pages/check-status";
 import ApplyPage from "@/pages/apply";
 import MyPermitsPage from "@/pages/my-permits";
+import DocsPage from "@/pages/docs";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminPermitsPage from "@/pages/admin/permits";
 import AdminZonesPage from "@/pages/admin/zones";
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/check-status" component={CheckStatusPage} />
       <Route path="/apply" component={ApplyPage} />
       <Route path="/my-permits" component={MyPermitsPage} />
+      <Route path="/docs" component={DocsPage} />
       
       <Route path="/admin/dashboard" component={AdminDashboard} />
       <Route path="/admin/permits" component={AdminPermitsPage} />

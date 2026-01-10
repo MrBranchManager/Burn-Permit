@@ -1,8 +1,12 @@
 import { Link } from "wouter";
-import { Flame, MapPin, FileText, Shield, CheckCircle, Clock, Users } from "lucide-react";
+import { Flame, MapPin, FileText, Shield, CheckCircle, Clock, Users, Loader2, XCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/hooks/use-auth";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import type { BurnStatusResult } from "@shared/schema";
+import { Navigation } from "@/components/navigation";
 
 const features = [
   {
@@ -42,9 +46,74 @@ const howItWorks = [
 
 export default function LandingPage() {
   const { isAuthenticated, user } = useAuth();
+  const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationName, setLocationName] = useState<string>("Your Location");
+  const [geoError, setGeoError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if ("geolocation" in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setCoordinates({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          });
+          setLocationName("Your Current Location");
+        },
+        (error) => {
+          setGeoError("Location access denied");
+        },
+        { timeout: 10000, maximumAge: 300000 }
+      );
+    }
+  }, []);
+
+  const { data: statusResult, isLoading } = useQuery<BurnStatusResult>({
+    queryKey: ["/api/burn-status", coordinates?.lat, coordinates?.lng],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        lat: coordinates!.lat.toString(),
+        lng: coordinates!.lng.toString(),
+      });
+      const response = await fetch(`/api/burn-status?${params}`);
+      if (!response.ok) throw new Error("Failed to fetch");
+      return response.json();
+    },
+    enabled: !!coordinates,
+    retry: false,
+  });
+
+  const getStatusIcon = () => {
+    if (!statusResult) return null;
+    if (statusResult.status === "allowed") return <CheckCircle className="h-5 w-5" />;
+    if (statusResult.status === "restricted") return <XCircle className="h-5 w-5" />;
+    return <AlertTriangle className="h-5 w-5" />;
+  };
+
+  const getStatusText = () => {
+    if (!statusResult) return "";
+    if (statusResult.status === "allowed") return "CAN BURN";
+    if (statusResult.status === "restricted") return "CANNOT BURN";
+    return "CONDITIONAL";
+  };
+
+  const getStatusColor = () => {
+    if (!statusResult) return "bg-muted/50";
+    if (statusResult.status === "allowed") return "bg-green-500/10 border-green-500/20";
+    if (statusResult.status === "restricted") return "bg-red-500/10 border-red-500/20";
+    return "bg-yellow-500/10 border-yellow-500/20";
+  };
+
+  const getTextColor = () => {
+    if (!statusResult) return "text-muted-foreground";
+    if (statusResult.status === "allowed") return "text-green-700 dark:text-green-400";
+    if (statusResult.status === "restricted") return "text-red-700 dark:text-red-400";
+    return "text-yellow-700 dark:text-yellow-400";
+  };
 
   return (
     <div className="flex flex-col min-h-screen">
+      <Navigation />
       <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/10">
         <div className="absolute inset-0 bg-grid-pattern opacity-5" />
         <div className="container relative px-4 md:px-8 py-16 md:py-24 lg:py-32">
@@ -108,31 +177,59 @@ export default function LandingPage() {
                       </div>
                       <div>
                         <h3 className="font-semibold">Burn Status Check</h3>
-                        <p className="text-sm text-muted-foreground">San Francisco, CA</p>
+                        <p className="text-sm text-muted-foreground">
+                          {statusResult?.zone?.name || locationName}
+                        </p>
                       </div>
                     </div>
                     
-                    <div className="p-4 rounded-lg bg-green-500/10 border border-green-500/20">
-                      <div className="flex items-center gap-2 text-green-700 dark:text-green-400">
-                        <CheckCircle className="h-5 w-5" />
-                        <span className="font-semibold">CAN BURN</span>
+                    {isLoading ? (
+                      <div className="p-4 rounded-lg bg-muted/50 border flex items-center justify-center gap-2">
+                        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                        <span className="text-muted-foreground">Checking your location...</span>
                       </div>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        Current conditions are safe for controlled burning
-                      </p>
-                    </div>
+                    ) : statusResult ? (
+                      <div className={`p-4 rounded-lg border ${getStatusColor()}`}>
+                        <div className={`flex items-center gap-2 ${getTextColor()}`}>
+                          {getStatusIcon()}
+                          <span className="font-semibold">{getStatusText()}</span>
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          {statusResult.canBurn 
+                            ? "Current conditions are safe for controlled burning" 
+                            : statusResult.reasons?.[0] || "Burning not allowed at this time"}
+                        </p>
+                      </div>
+                    ) : geoError ? (
+                      <div className="p-4 rounded-lg bg-muted/50 border">
+                        <p className="text-sm text-muted-foreground">
+                          Enable location access or enter your address to check burn status
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="p-4 rounded-lg bg-muted/50 border flex items-center justify-center gap-2">
+                        <MapPin className="h-5 w-5 text-muted-foreground" />
+                        <span className="text-muted-foreground">Detecting your location...</span>
+                      </div>
+                    )}
                     
                     <div className="grid grid-cols-3 gap-4">
                       <div className="text-center p-3 rounded-lg bg-muted/50">
-                        <p className="text-lg font-semibold">68°F</p>
+                        <p className="text-lg font-semibold">
+                          {statusResult?.weather?.temperature ?? "--"}°F
+                        </p>
                         <p className="text-xs text-muted-foreground">Temp</p>
                       </div>
                       <div className="text-center p-3 rounded-lg bg-muted/50">
-                        <p className="text-lg font-semibold">45%</p>
+                        <p className="text-lg font-semibold">
+                          {statusResult?.weather?.humidity ?? "--"}%
+                        </p>
                         <p className="text-xs text-muted-foreground">Humidity</p>
                       </div>
                       <div className="text-center p-3 rounded-lg bg-muted/50">
-                        <p className="text-lg font-semibold">5 mph</p>
+                        <p className="text-lg font-semibold">
+                          {statusResult?.weather?.windSpeed ?? "--"} mph
+                        </p>
                         <p className="text-xs text-muted-foreground">Wind</p>
                       </div>
                     </div>
@@ -229,14 +326,14 @@ export default function LandingPage() {
             </p>
             
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <Link href="/docs" className="hover:text-foreground transition-colors">
+                Help
+              </Link>
               <Link href="/privacy" className="hover:text-foreground transition-colors">
                 Privacy
               </Link>
               <Link href="/terms" className="hover:text-foreground transition-colors">
                 Terms
-              </Link>
-              <Link href="/contact" className="hover:text-foreground transition-colors">
-                Contact
               </Link>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Flame, Map, FileText, Users, Settings, LogOut, Menu, X } from "lucide-react";
+import { Flame, Map, FileText, Users, Settings, LogOut, Menu, X, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -27,6 +27,7 @@ export function Navigation({ userRole = "public" }: NavigationProps) {
     { href: "/", label: "Home", icon: Flame },
     { href: "/check-status", label: "Check Status", icon: Map },
     { href: "/apply", label: "Apply for Permit", icon: FileText },
+    { href: "/docs", label: "Help", icon: BookOpen },
   ];
 
   const adminLinks = [
