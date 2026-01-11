@@ -127,6 +127,12 @@ export function Navigation({ userRole = "public" }: NavigationProps) {
                     My Permits
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/docs" className="w-full cursor-pointer">
+                    <BookOpen className="mr-2 h-4 w-4" />
+                    Help & Documentation
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem 
                   onClick={() => logout()}
