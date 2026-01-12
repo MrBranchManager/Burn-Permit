@@ -34,7 +34,6 @@ function Router() {
       <Route path="/app-admin/dashboard" component={AppAdminDashboard} />
       <Route path="/app-admin/users" component={AppAdminUsersPage} />
       <Route path="/app-admin/audit" component={AuditLogsPage} />
-      
       <Route component={NotFound} />
     </Switch>
   );
