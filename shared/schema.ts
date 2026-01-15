@@ -11,6 +11,7 @@ export const userRoleEnum = pgEnum("user_role", ["public", "burn_admin", "app_ad
 export const permitStatusEnum = pgEnum("permit_status", ["pending", "approved", "denied", "expired", "cancelled"]);
 export const burnStatusEnum = pgEnum("burn_status", ["allowed", "restricted", "conditional"]);
 export const burnTypeEnum = pgEnum("burn_type", ["debris", "agricultural", "land_clearing", "prescribed", "other"]);
+export const completionStatusEnum = pgEnum("completion_status", ["pending", "submitted", "reviewed", "compliant", "non_compliant"]);
 
 // User Roles table - extends auth users with role information
 export const userRoles = pgTable("user_roles", {
@@ -82,6 +83,47 @@ export const burnPermits = pgTable("burn_permits", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Burn Completion Reports table - for post-burn compliance tracking
+export const burnCompletionReports = pgTable("burn_completion_reports", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  permitId: varchar("permit_id").notNull(),
+  submittedById: varchar("submitted_by_id").notNull(),
+  
+  // Burn execution details
+  actualBurnDate: timestamp("actual_burn_date").notNull(),
+  actualStartTime: varchar("actual_start_time", { length: 10 }),
+  actualEndTime: varchar("actual_end_time", { length: 10 }),
+  actualSize: decimal("actual_size", { precision: 10, scale: 2 }),
+  sizeUnit: varchar("size_unit", { length: 20 }).default("sq_ft"),
+  
+  // Weather conditions during burn
+  weatherConditions: text("weather_conditions"),
+  windSpeed: integer("wind_speed"),
+  temperature: integer("temperature"),
+  humidity: integer("humidity"),
+  
+  // Compliance details
+  fireContained: boolean("fire_contained").default(true),
+  equipmentUsed: text("equipment_used"),
+  personnelCount: integer("personnel_count"),
+  safetyMeasures: text("safety_measures"),
+  
+  // Issues and notes
+  issuesEncountered: boolean("issues_encountered").default(false),
+  issueDescription: text("issue_description"),
+  additionalNotes: text("additional_notes"),
+  
+  // Status tracking
+  status: completionStatusEnum("status").notNull().default("submitted"),
+  reviewedById: varchar("reviewed_by_id"),
+  reviewedAt: timestamp("reviewed_at"),
+  reviewNotes: text("review_notes"),
+  complianceScore: integer("compliance_score"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Audit Logs table
 export const auditLogs = pgTable("audit_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -107,10 +149,18 @@ export const burnZonesRelations = relations(burnZones, ({ many }) => ({
   admins: many(userRoles),
 }));
 
-export const burnPermitsRelations = relations(burnPermits, ({ one }) => ({
+export const burnPermitsRelations = relations(burnPermits, ({ one, many }) => ({
   zone: one(burnZones, {
     fields: [burnPermits.zoneId],
     references: [burnZones.id],
+  }),
+  completionReports: many(burnCompletionReports),
+}));
+
+export const burnCompletionReportsRelations = relations(burnCompletionReports, ({ one }) => ({
+  permit: one(burnPermits, {
+    fields: [burnCompletionReports.permitId],
+    references: [burnPermits.id],
   }),
 }));
 
@@ -139,6 +189,12 @@ export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({
   createdAt: true,
 });
 
+export const insertBurnCompletionReportSchema = createInsertSchema(burnCompletionReports).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type UserRole = typeof userRoles.$inferSelect;
 export type InsertUserRole = z.infer<typeof insertUserRoleSchema>;
@@ -151,6 +207,9 @@ export type InsertBurnPermit = z.infer<typeof insertBurnPermitSchema>;
 
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+
+export type BurnCompletionReport = typeof burnCompletionReports.$inferSelect;
+export type InsertBurnCompletionReport = z.infer<typeof insertBurnCompletionReportSchema>;
 
 // Frontend form schemas with validation
 export const permitApplicationSchema = z.object({
@@ -170,6 +229,29 @@ export const permitApplicationSchema = z.object({
 });
 
 export type PermitApplicationFormData = z.infer<typeof permitApplicationSchema>;
+
+// Completion report form schema
+export const completionReportSchema = z.object({
+  permitId: z.string().min(1, "Permit ID is required"),
+  actualBurnDate: z.string().min(1, "Actual burn date is required"),
+  actualStartTime: z.string().optional(),
+  actualEndTime: z.string().optional(),
+  actualSize: z.number().positive("Size must be positive").optional(),
+  sizeUnit: z.enum(["sq_ft", "acres"]).default("sq_ft"),
+  weatherConditions: z.string().optional(),
+  windSpeed: z.number().min(0).max(100).optional(),
+  temperature: z.number().min(-50).max(150).optional(),
+  humidity: z.number().min(0).max(100).optional(),
+  fireContained: z.boolean().default(true),
+  equipmentUsed: z.string().optional(),
+  personnelCount: z.number().min(1).optional(),
+  safetyMeasures: z.string().optional(),
+  issuesEncountered: z.boolean().default(false),
+  issueDescription: z.string().optional(),
+  additionalNotes: z.string().optional(),
+});
+
+export type CompletionReportFormData = z.infer<typeof completionReportSchema>;
 
 // Weather data types
 export interface WeatherData {
