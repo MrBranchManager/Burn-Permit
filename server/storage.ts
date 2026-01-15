@@ -4,6 +4,7 @@ import {
   burnZones, 
   burnPermits, 
   auditLogs,
+  burnCompletionReports,
   type User, 
   type UpsertUser,
   type UserRole,
@@ -13,7 +14,9 @@ import {
   type BurnPermit,
   type InsertBurnPermit,
   type AuditLog,
-  type InsertAuditLog
+  type InsertAuditLog,
+  type BurnCompletionReport,
+  type InsertBurnCompletionReport
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql, ilike, or } from "drizzle-orm";
@@ -58,6 +61,15 @@ export interface IStorage {
   createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
   getAuditLogs(filters?: { action?: string; entityType?: string; limit?: number }): Promise<AuditLog[]>;
   countRecentAuditLogs(days: number): Promise<number>;
+  
+  // Burn Completion Report operations
+  createCompletionReport(report: InsertBurnCompletionReport): Promise<BurnCompletionReport>;
+  getCompletionReport(id: string): Promise<BurnCompletionReport | undefined>;
+  getCompletionReportByPermit(permitId: string): Promise<BurnCompletionReport | undefined>;
+  getAllCompletionReports(filters?: { status?: string; limit?: number }): Promise<BurnCompletionReport[]>;
+  updateCompletionReport(id: string, updates: Partial<InsertBurnCompletionReport>): Promise<BurnCompletionReport | undefined>;
+  countCompletionReports(status?: string): Promise<number>;
+  countPendingReviews(): Promise<number>;
 }
 
 function generatePermitNumber(): string {
@@ -330,6 +342,64 @@ export class DatabaseStorage implements IStorage {
       .select({ count: sql<number>`count(*)` })
       .from(auditLogs)
       .where(sql`${auditLogs.createdAt} > ${cutoff}`);
+    return Number(result[0]?.count || 0);
+  }
+
+  // Burn Completion Report operations
+  async createCompletionReport(report: InsertBurnCompletionReport): Promise<BurnCompletionReport> {
+    const [newReport] = await db.insert(burnCompletionReports).values(report).returning();
+    return newReport;
+  }
+
+  async getCompletionReport(id: string): Promise<BurnCompletionReport | undefined> {
+    const [report] = await db.select().from(burnCompletionReports).where(eq(burnCompletionReports.id, id));
+    return report;
+  }
+
+  async getCompletionReportByPermit(permitId: string): Promise<BurnCompletionReport | undefined> {
+    const [report] = await db.select().from(burnCompletionReports).where(eq(burnCompletionReports.permitId, permitId));
+    return report;
+  }
+
+  async getAllCompletionReports(filters?: { status?: string; limit?: number }): Promise<BurnCompletionReport[]> {
+    let query = db.select().from(burnCompletionReports);
+    
+    if (filters?.status) {
+      query = query.where(eq(burnCompletionReports.status, filters.status as any)) as any;
+    }
+    
+    query = query.orderBy(desc(burnCompletionReports.createdAt)) as any;
+    
+    if (filters?.limit) {
+      query = query.limit(filters.limit) as any;
+    }
+    
+    return query;
+  }
+
+  async updateCompletionReport(id: string, updates: Partial<InsertBurnCompletionReport>): Promise<BurnCompletionReport | undefined> {
+    const [updated] = await db
+      .update(burnCompletionReports)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(burnCompletionReports.id, id))
+      .returning();
+    return updated;
+  }
+
+  async countCompletionReports(status?: string): Promise<number> {
+    let query = db.select({ count: sql<number>`count(*)` }).from(burnCompletionReports);
+    if (status) {
+      query = query.where(eq(burnCompletionReports.status, status as any)) as any;
+    }
+    const result = await query;
+    return Number(result[0]?.count || 0);
+  }
+
+  async countPendingReviews(): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(burnCompletionReports)
+      .where(eq(burnCompletionReports.status, "submitted"));
     return Number(result[0]?.count || 0);
   }
 }
