@@ -2,7 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
-import { insertBurnZoneSchema, insertBurnPermitSchema, permitApplicationSchema } from "@shared/schema";
+import { insertBurnZoneSchema, insertBurnPermitSchema, permitApplicationSchema, completionReportSchema } from "@shared/schema";
 import { z } from "zod";
 
 // Weather data helper
@@ -632,6 +632,215 @@ Always check current conditions before burning.
       res.json(logs);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch audit logs" });
+    }
+  });
+
+  // ==========================================
+  // COMPLETION REPORTS (Post-burn reporting)
+  // ==========================================
+
+  // Submit a completion report (permit holder)
+  app.post("/api/completion-reports", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const data = completionReportSchema.parse(req.body);
+      
+      // Get the permit to verify ownership
+      const permit = await storage.getPermit(data.permitId);
+      if (!permit) {
+        return res.status(404).json({ message: "Permit not found" });
+      }
+      
+      // Verify the user owns this permit
+      if (permit.applicantId !== user.claims.sub) {
+        return res.status(403).json({ message: "You can only submit reports for your own permits" });
+      }
+      
+      // Check if a report already exists for this permit
+      const existingReport = await storage.getCompletionReportByPermit(data.permitId);
+      if (existingReport) {
+        return res.status(400).json({ message: "A completion report already exists for this permit" });
+      }
+      
+      // Verify permit is approved
+      if (permit.status !== "approved") {
+        return res.status(400).json({ message: "Can only submit reports for approved permits" });
+      }
+      
+      const report = await storage.createCompletionReport({
+        permitId: data.permitId,
+        submittedById: user.claims.sub,
+        actualBurnDate: new Date(data.actualBurnDate),
+        actualStartTime: data.actualStartTime,
+        actualEndTime: data.actualEndTime,
+        actualSize: data.actualSize?.toString(),
+        sizeUnit: data.sizeUnit,
+        weatherConditions: data.weatherConditions,
+        windSpeed: data.windSpeed,
+        temperature: data.temperature,
+        humidity: data.humidity,
+        fireContained: data.fireContained,
+        equipmentUsed: data.equipmentUsed,
+        personnelCount: data.personnelCount,
+        safetyMeasures: data.safetyMeasures,
+        issuesEncountered: data.issuesEncountered,
+        issueDescription: data.issueDescription,
+        additionalNotes: data.additionalNotes,
+        status: "submitted",
+      });
+      
+      await logAction(
+        user.claims.sub,
+        "create",
+        "completion_report",
+        report.id,
+        `Submitted completion report for permit ${permit.permitNumber}`,
+        req.ip
+      );
+      
+      res.status(201).json(report);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      console.error("Error creating completion report:", error);
+      res.status(500).json({ message: "Failed to submit completion report" });
+    }
+  });
+
+  // Get completion report for a specific permit (permit holder)
+  app.get("/api/permits/:permitId/completion-report", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const { permitId } = req.params;
+      
+      const permit = await storage.getPermit(permitId);
+      if (!permit) {
+        return res.status(404).json({ message: "Permit not found" });
+      }
+      
+      // Verify ownership or admin access
+      const userRole = await storage.getUserRole(user.claims.sub);
+      if (permit.applicantId !== user.claims.sub && !["burn_admin", "app_admin"].includes(userRole?.role || "")) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      const report = await storage.getCompletionReportByPermit(permitId);
+      
+      res.json(report || null);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch completion report" });
+    }
+  });
+
+  // Get all completion reports (burn admin)
+  app.get("/api/admin/completion-reports", isAuthenticated, requireRole("burn_admin", "app_admin"), async (req, res) => {
+    try {
+      const { status, limit } = req.query;
+      const reports = await storage.getAllCompletionReports({
+        status: status as string | undefined,
+        limit: limit ? parseInt(limit as string) : undefined,
+      });
+      
+      // Enrich with permit info
+      const enrichedReports = await Promise.all(
+        reports.map(async (report) => {
+          const permit = await storage.getPermit(report.permitId);
+          const submitter = await storage.getUser(report.submittedById);
+          return {
+            ...report,
+            permit: permit ? {
+              permitNumber: permit.permitNumber,
+              propertyAddress: permit.propertyAddress,
+              propertyCity: permit.propertyCity,
+              burnType: permit.burnType,
+            } : null,
+            submitter: submitter ? {
+              firstName: submitter.firstName,
+              lastName: submitter.lastName,
+              email: submitter.email,
+            } : null,
+          };
+        })
+      );
+      
+      res.json(enrichedReports);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch completion reports" });
+    }
+  });
+
+  // Review a completion report (burn admin)
+  app.patch("/api/admin/completion-reports/:id/review", isAuthenticated, requireRole("burn_admin", "app_admin"), async (req, res) => {
+    try {
+      const adminUser = req.user as any;
+      const { id } = req.params;
+      const { status, reviewNotes, complianceScore } = req.body;
+      
+      if (!["reviewed", "compliant", "non_compliant"].includes(status)) {
+        return res.status(400).json({ message: "Invalid status. Must be: reviewed, compliant, or non_compliant" });
+      }
+      
+      const report = await storage.getCompletionReport(id);
+      if (!report) {
+        return res.status(404).json({ message: "Completion report not found" });
+      }
+      
+      const updated = await storage.updateCompletionReport(id, {
+        status,
+        reviewedById: adminUser.claims.sub,
+        reviewedAt: new Date(),
+        reviewNotes,
+        complianceScore: complianceScore ? parseInt(complianceScore) : undefined,
+      });
+      
+      const permit = await storage.getPermit(report.permitId);
+      
+      await logAction(
+        adminUser.claims.sub,
+        "review",
+        "completion_report",
+        id,
+        `Reviewed completion report for permit ${permit?.permitNumber || report.permitId}: ${status}`,
+        req.ip
+      );
+      
+      res.json(updated);
+    } catch (error) {
+      console.error("Error reviewing completion report:", error);
+      res.status(500).json({ message: "Failed to review completion report" });
+    }
+  });
+
+  // Get compliance dashboard stats (burn admin)
+  app.get("/api/admin/compliance-stats", isAuthenticated, requireRole("burn_admin", "app_admin"), async (req, res) => {
+    try {
+      const [
+        totalReports,
+        pendingReviews,
+        compliantCount,
+        nonCompliantCount,
+        activePermits,
+      ] = await Promise.all([
+        storage.countCompletionReports(),
+        storage.countPendingReviews(),
+        storage.countCompletionReports("compliant"),
+        storage.countCompletionReports("non_compliant"),
+        storage.countActivePermits(),
+      ]);
+      
+      res.json({
+        totalReports,
+        pendingReviews,
+        compliantCount,
+        nonCompliantCount,
+        activePermits,
+        complianceRate: totalReports > 0 
+          ? Math.round((compliantCount / (compliantCount + nonCompliantCount)) * 100) || 0
+          : 0,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch compliance stats" });
     }
   });
 

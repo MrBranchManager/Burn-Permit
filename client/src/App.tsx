@@ -17,6 +17,8 @@ import AdminZonesPage from "@/pages/admin/zones";
 import AppAdminDashboard from "@/pages/app-admin/dashboard";
 import AppAdminUsersPage from "@/pages/app-admin/users";
 import AuditLogsPage from "@/pages/app-admin/audit";
+import SubmitReportPage from "@/pages/submit-report";
+import CompliancePage from "@/pages/admin/compliance";
 
 function Router() {
   return (
@@ -27,9 +29,12 @@ function Router() {
       <Route path="/my-permits" component={MyPermitsPage} />
       <Route path="/docs" component={DocsPage} />
       
+      <Route path="/submit-report/:permitId" component={SubmitReportPage} />
+      
       <Route path="/admin/dashboard" component={AdminDashboard} />
       <Route path="/admin/permits" component={AdminPermitsPage} />
       <Route path="/admin/zones" component={AdminZonesPage} />
+      <Route path="/admin/compliance" component={CompliancePage} />
       
       <Route path="/app-admin/dashboard" component={AppAdminDashboard} />
       <Route path="/app-admin/users" component={AppAdminUsersPage} />

@@ -11,7 +11,7 @@ export const userRoleEnum = pgEnum("user_role", ["public", "burn_admin", "app_ad
 export const permitStatusEnum = pgEnum("permit_status", ["pending", "approved", "denied", "expired", "cancelled"]);
 export const burnStatusEnum = pgEnum("burn_status", ["allowed", "restricted", "conditional"]);
 export const burnTypeEnum = pgEnum("burn_type", ["debris", "agricultural", "land_clearing", "prescribed", "other"]);
-export const completionStatusEnum = pgEnum("completion_status", ["pending", "submitted", "reviewed", "compliant", "non_compliant"]);
+export const completionStatusEnum = pgEnum("completion_status", ["submitted", "reviewed", "compliant", "non_compliant"]);
 
 // User Roles table - extends auth users with role information
 export const userRoles = pgTable("user_roles", {

@@ -1,10 +1,11 @@
-import { FileText, MapPin, Calendar, Clock, Download, ChevronRight, User } from "lucide-react";
+import { FileText, MapPin, Calendar, Clock, Download, ChevronRight, User, ClipboardCheck, CheckCircle, AlertCircle } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
-import type { BurnPermit } from "@shared/schema";
+import { useQuery } from "@tanstack/react-query";
+import type { BurnPermit, BurnCompletionReport } from "@shared/schema";
 import { format } from "date-fns";
 
 interface PermitCardProps {
@@ -49,9 +50,24 @@ const burnTypeLabels = {
   other: "Other",
 };
 
+const reportStatusConfig = {
+  submitted: { label: "Report Submitted", className: "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20" },
+  reviewed: { label: "Report Reviewed", className: "bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20" },
+  compliant: { label: "Compliant", className: "bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20" },
+  non_compliant: { label: "Non-Compliant", className: "bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20" },
+};
+
 export function PermitCard({ permit, showActions = true, onDownload }: PermitCardProps) {
   const status = statusConfig[permit.status];
   const burnTypeLabel = burnTypeLabels[permit.burnType as keyof typeof burnTypeLabels] || permit.burnType;
+
+  const { data: completionReport, isLoading: reportLoading } = useQuery<BurnCompletionReport | null>({
+    queryKey: ["/api/permits", permit.id, "completion-report"],
+    enabled: permit.status === "approved",
+    retry: false,
+  });
+
+  const reportStatus = completionReport ? reportStatusConfig[completionReport.status as keyof typeof reportStatusConfig] : null;
 
   return (
     <Card className="overflow-hidden" data-testid={`permit-card-${permit.id}`}>
@@ -62,9 +78,23 @@ export function PermitCard({ permit, showActions = true, onDownload }: PermitCar
             #{permit.permitNumber}
           </span>
         </div>
-        <Badge variant="outline" className={status.className}>
-          {status.label}
-        </Badge>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Badge variant="outline" className={status.className}>
+            {status.label}
+          </Badge>
+          {reportStatus && (
+            <Badge variant="outline" className={reportStatus.className}>
+              <ClipboardCheck className="h-3 w-3 mr-1" />
+              {reportStatus.label}
+            </Badge>
+          )}
+          {permit.status === "approved" && !completionReport && !reportLoading && (
+            <Badge variant="outline" className="bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20">
+              <AlertCircle className="h-3 w-3 mr-1" />
+              Report Needed
+            </Badge>
+          )}
+        </div>
       </CardHeader>
       
       <CardContent className="pt-4">
@@ -130,7 +160,7 @@ export function PermitCard({ permit, showActions = true, onDownload }: PermitCar
       </CardContent>
       
       {showActions && (
-        <CardFooter className="flex items-center justify-between gap-4 pt-4 border-t">
+        <CardFooter className="flex items-center justify-between gap-4 pt-4 border-t flex-wrap">
           <Link href={`/permits/${permit.id}`}>
             <Button variant="ghost" size="sm" className="gap-1" data-testid={`button-view-permit-${permit.id}`}>
               View Details
@@ -138,18 +168,33 @@ export function PermitCard({ permit, showActions = true, onDownload }: PermitCar
             </Button>
           </Link>
           
-          {permit.status === "approved" && onDownload && (
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="gap-2"
-              onClick={() => onDownload(permit.id)}
-              data-testid={`button-download-permit-${permit.id}`}
-            >
-              <Download className="h-4 w-4" />
-              Download PDF
-            </Button>
-          )}
+          <div className="flex items-center gap-2 flex-wrap">
+            {permit.status === "approved" && !completionReport && !reportLoading && (
+              <Link href={`/submit-report/${permit.id}`}>
+                <Button 
+                  variant="default" 
+                  size="sm" 
+                  className="gap-2"
+                  data-testid={`button-submit-report-${permit.id}`}
+                >
+                  <ClipboardCheck className="h-4 w-4" />
+                  Submit Report
+                </Button>
+              </Link>
+            )}
+            {permit.status === "approved" && onDownload && (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="gap-2"
+                onClick={() => onDownload(permit.id)}
+                data-testid={`button-download-permit-${permit.id}`}
+              >
+                <Download className="h-4 w-4" />
+                Download PDF
+              </Button>
+            )}
+          </div>
         </CardFooter>
       )}
     </Card>
