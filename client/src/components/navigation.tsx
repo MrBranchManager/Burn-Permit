@@ -24,8 +24,7 @@ export function Navigation({ userRole = "public" }: NavigationProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const publicLinks = [
-    { href: "/", label: "Home", icon: Flame },
-    { href: "/check-status", label: "Check Status", icon: Map },
+    { href: "/", label: "Check Status", icon: Map },
     { href: "/apply", label: "Apply for Permit", icon: FileText },
     { href: "/docs", label: "Help", icon: BookOpen },
   ];

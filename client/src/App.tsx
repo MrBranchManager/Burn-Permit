@@ -6,7 +6,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 
 import NotFound from "@/pages/not-found";
-import LandingPage from "@/pages/landing";
 import CheckStatusPage from "@/pages/check-status";
 import ApplyPage from "@/pages/apply";
 import MyPermitsPage from "@/pages/my-permits";
@@ -23,8 +22,7 @@ import CompliancePage from "@/pages/admin/compliance";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={LandingPage} />
-      <Route path="/check-status" component={CheckStatusPage} />
+      <Route path="/" component={CheckStatusPage} />
       <Route path="/apply" component={ApplyPage} />
       <Route path="/my-permits" component={MyPermitsPage} />
       <Route path="/docs" component={DocsPage} />
