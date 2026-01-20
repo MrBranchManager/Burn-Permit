@@ -2,17 +2,18 @@ import { Link, useLocation } from "wouter";
 import { Flame, Map, FileText, Users, Settings, LogOut, Menu, X, BookOpen, ClipboardCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Separator } from "@/components/ui/separator";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ThemeToggle } from "./theme-toggle";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
-import { cn } from "@/lib/utils";
 
 interface NavigationProps {
   userRole?: "public" | "burn_admin" | "app_admin";
@@ -29,24 +30,18 @@ export function Navigation({ userRole = "public" }: NavigationProps) {
     { href: "/docs", label: "Help", icon: BookOpen },
   ];
 
-  const adminLinks = [
-    { href: "/admin/dashboard", label: "Dashboard", icon: Flame },
+  const burnAdminLinks = [
+    { href: "/admin/dashboard", label: "Burn Dashboard", icon: Flame },
     { href: "/admin/zones", label: "Zones", icon: Map },
     { href: "/admin/permits", label: "Permits", icon: FileText },
     { href: "/admin/compliance", label: "Compliance", icon: ClipboardCheck },
   ];
 
   const appAdminLinks = [
-    { href: "/app-admin/dashboard", label: "Dashboard", icon: Settings },
+    { href: "/app-admin/dashboard", label: "App Dashboard", icon: Settings },
     { href: "/app-admin/users", label: "Users", icon: Users },
     { href: "/app-admin/audit", label: "Audit Logs", icon: FileText },
   ];
-
-  const links = userRole === "app_admin" 
-    ? appAdminLinks 
-    : userRole === "burn_admin" 
-    ? adminLinks 
-    : publicLinks;
 
   const getUserInitials = () => {
     if (!user) return "U";
@@ -70,7 +65,7 @@ export function Navigation({ userRole = "public" }: NavigationProps) {
         </div>
 
         <nav className="hidden md:flex items-center gap-1">
-          {links.map((link) => {
+          {publicLinks.map((link) => {
             const Icon = link.icon;
             const isActive = location === link.href;
             return (
@@ -86,6 +81,50 @@ export function Navigation({ userRole = "public" }: NavigationProps) {
               </Link>
             );
           })}
+          
+          {(userRole === "burn_admin" || userRole === "app_admin") && (
+            <>
+              <Separator orientation="vertical" className="h-6 mx-2" />
+              {burnAdminLinks.map((link) => {
+                const Icon = link.icon;
+                const isActive = location === link.href;
+                return (
+                  <Link key={link.href} href={link.href}>
+                    <Button
+                      variant={isActive ? "secondary" : "ghost"}
+                      className="gap-2"
+                      data-testid={`nav-link-${link.label.toLowerCase().replace(/\s+/g, "-")}`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {link.label}
+                    </Button>
+                  </Link>
+                );
+              })}
+            </>
+          )}
+          
+          {userRole === "app_admin" && (
+            <>
+              <Separator orientation="vertical" className="h-6 mx-2" />
+              {appAdminLinks.map((link) => {
+                const Icon = link.icon;
+                const isActive = location === link.href;
+                return (
+                  <Link key={link.href} href={link.href}>
+                    <Button
+                      variant={isActive ? "secondary" : "ghost"}
+                      className="gap-2"
+                      data-testid={`nav-link-${link.label.toLowerCase().replace(/\s+/g, "-")}`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {link.label}
+                    </Button>
+                  </Link>
+                );
+              })}
+            </>
+          )}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -133,6 +172,63 @@ export function Navigation({ userRole = "public" }: NavigationProps) {
                     Help & Documentation
                   </Link>
                 </DropdownMenuItem>
+                
+                {(userRole === "burn_admin" || userRole === "app_admin") && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel className="text-xs text-muted-foreground">Burn Admin</DropdownMenuLabel>
+                    <DropdownMenuItem asChild>
+                      <Link href="/admin/dashboard" className="w-full cursor-pointer">
+                        <Flame className="mr-2 h-4 w-4" />
+                        Burn Dashboard
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/admin/permits" className="w-full cursor-pointer">
+                        <FileText className="mr-2 h-4 w-4" />
+                        Manage Permits
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/admin/zones" className="w-full cursor-pointer">
+                        <Map className="mr-2 h-4 w-4" />
+                        Manage Zones
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/admin/compliance" className="w-full cursor-pointer">
+                        <ClipboardCheck className="mr-2 h-4 w-4" />
+                        Compliance
+                      </Link>
+                    </DropdownMenuItem>
+                  </>
+                )}
+                
+                {userRole === "app_admin" && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel className="text-xs text-muted-foreground">App Admin</DropdownMenuLabel>
+                    <DropdownMenuItem asChild>
+                      <Link href="/app-admin/dashboard" className="w-full cursor-pointer">
+                        <Settings className="mr-2 h-4 w-4" />
+                        App Dashboard
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/app-admin/users" className="w-full cursor-pointer">
+                        <Users className="mr-2 h-4 w-4" />
+                        Manage Users
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/app-admin/audit" className="w-full cursor-pointer">
+                        <FileText className="mr-2 h-4 w-4" />
+                        Audit Logs
+                      </Link>
+                    </DropdownMenuItem>
+                  </>
+                )}
+                
                 <DropdownMenuSeparator />
                 <DropdownMenuItem 
                   onClick={() => logout()}
@@ -165,7 +261,8 @@ export function Navigation({ userRole = "public" }: NavigationProps) {
       {mobileMenuOpen && (
         <div className="md:hidden border-t bg-background">
           <nav className="flex flex-col p-4 gap-1">
-            {links.map((link) => {
+            <p className="text-xs text-muted-foreground px-3 py-1">Public</p>
+            {publicLinks.map((link) => {
               const Icon = link.icon;
               const isActive = location === link.href;
               return (
@@ -182,6 +279,54 @@ export function Navigation({ userRole = "public" }: NavigationProps) {
                 </Link>
               );
             })}
+            
+            {(userRole === "burn_admin" || userRole === "app_admin") && (
+              <>
+                <Separator className="my-2" />
+                <p className="text-xs text-muted-foreground px-3 py-1">Burn Admin</p>
+                {burnAdminLinks.map((link) => {
+                  const Icon = link.icon;
+                  const isActive = location === link.href;
+                  return (
+                    <Link key={link.href} href={link.href}>
+                      <Button
+                        variant={isActive ? "secondary" : "ghost"}
+                        className="w-full justify-start gap-2"
+                        onClick={() => setMobileMenuOpen(false)}
+                        data-testid={`mobile-nav-link-${link.label.toLowerCase().replace(/\s+/g, "-")}`}
+                      >
+                        <Icon className="h-4 w-4" />
+                        {link.label}
+                      </Button>
+                    </Link>
+                  );
+                })}
+              </>
+            )}
+            
+            {userRole === "app_admin" && (
+              <>
+                <Separator className="my-2" />
+                <p className="text-xs text-muted-foreground px-3 py-1">App Admin</p>
+                {appAdminLinks.map((link) => {
+                  const Icon = link.icon;
+                  const isActive = location === link.href;
+                  return (
+                    <Link key={link.href} href={link.href}>
+                      <Button
+                        variant={isActive ? "secondary" : "ghost"}
+                        className="w-full justify-start gap-2"
+                        onClick={() => setMobileMenuOpen(false)}
+                        data-testid={`mobile-nav-link-${link.label.toLowerCase().replace(/\s+/g, "-")}`}
+                      >
+                        <Icon className="h-4 w-4" />
+                        {link.label}
+                      </Button>
+                    </Link>
+                  );
+                })}
+              </>
+            )}
           </nav>
         </div>
       )}
