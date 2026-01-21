@@ -25,7 +25,7 @@ export default function DocsPage() {
         <div className="mb-8">
           <h1 className="text-4xl font-bold mb-2">Documentation</h1>
           <p className="text-muted-foreground text-lg">
-            Complete guide to using the California Burn Permit Management System
+            Complete guide to using the Idaho Burn Permit Management System
           </p>
         </div>
 
@@ -42,8 +42,8 @@ export default function DocsPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p>
-                The California Burn Permit Management System is a comprehensive platform for managing 
-                controlled burn permits across California. It provides real-time burn status information, 
+                The Idaho Burn Permit Management System is a comprehensive platform for managing 
+                controlled burn permits across Idaho. It provides real-time burn status information, 
                 online permit applications, and administrative tools for fire safety officials.
               </p>
               <div className="grid gap-4 md:grid-cols-3">
@@ -405,7 +405,7 @@ export default function DocsPage() {
                   <AccordionTrigger data-testid="accordion-faq-1">Do I need a permit to burn on my property?</AccordionTrigger>
                   <AccordionContent>
                     <p className="text-muted-foreground">
-                      In most California jurisdictions, you need a burn permit for open burning, including 
+                      In most Idaho jurisdictions, you need a burn permit for open burning, including 
                       debris burning, agricultural burning, and prescribed burns. Check with your local 
                       fire department for specific requirements in your area.
                     </p>

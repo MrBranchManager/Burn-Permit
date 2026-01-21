@@ -241,9 +241,9 @@ export function Navigation({ userRole = "public" }: NavigationProps) {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Link href="/api/login">
+            <a href="/api/login">
               <Button data-testid="button-login">Sign In</Button>
-            </Link>
+            </a>
           )}
 
           <Button

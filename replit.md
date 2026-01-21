@@ -2,7 +2,7 @@
 
 ## Overview
 
-A full-stack web application for managing burn permits in California. The system allows public users to check burn status by location, apply for burn permits, and track their applications. Burn administrators can manage zones and approve/deny permits, while app administrators handle user management and system auditing.
+A full-stack web application for managing burn permits in Idaho. The system allows public users to check burn status by location, apply for burn permits, and track their applications. Burn administrators can manage zones and approve/deny permits, while app administrators handle user management and system auditing.
 
 The application follows a civic tech design philosophy prioritizing clarity, trustworthiness, and efficiency for mission-critical safety operations.
 
