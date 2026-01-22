@@ -1,7 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { User } from "@shared/models/auth";
 
-async function fetchUser(): Promise<User | null> {
+type UserWithRole = User & { role?: "public" | "burn_admin" | "app_admin" };
+
+async function fetchUser(): Promise<UserWithRole | null> {
   const response = await fetch("/api/auth/user", {
     credentials: "include",
   });
@@ -23,7 +25,7 @@ async function logout(): Promise<void> {
 
 export function useAuth() {
   const queryClient = useQueryClient();
-  const { data: user, isLoading } = useQuery<User | null>({
+  const { data: user, isLoading } = useQuery<UserWithRole | null>({
     queryKey: ["/api/auth/user"],
     queryFn: fetchUser,
     retry: false,
@@ -39,6 +41,7 @@ export function useAuth() {
 
   return {
     user,
+    userRole: user?.role || "public",
     isLoading,
     isAuthenticated: !!user,
     logout: logoutMutation.mutate,

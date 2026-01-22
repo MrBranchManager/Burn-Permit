@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { completionReportSchema, type CompletionReportFormData, type BurnPermit } from "@shared/schema";
 import { FileText, CheckCircle, AlertTriangle, ArrowLeft, Loader2, Send, Flame, MapPin, Calendar, Clock } from "lucide-react";
@@ -24,6 +25,7 @@ export default function SubmitReportPage() {
   const [, params] = useRoute("/submit-report/:permitId");
   const permitId = params?.permitId;
   const { toast } = useToast();
+  const { userRole } = useAuth();
 
   const { data: permit, isLoading: permitLoading } = useQuery<BurnPermit>({
     queryKey: ["/api/permits", permitId],
@@ -95,7 +97,7 @@ export default function SubmitReportPage() {
   if (permitLoading || reportLoading) {
     return (
       <div className="flex flex-col min-h-screen">
-        <Navigation />
+        <Navigation userRole={userRole} />
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -106,7 +108,7 @@ export default function SubmitReportPage() {
   if (!permit) {
     return (
       <div className="flex flex-col min-h-screen">
-        <Navigation />
+        <Navigation userRole={userRole} />
         <div className="container px-4 md:px-8 py-8">
           <Card>
             <CardContent className="py-12 text-center">
@@ -131,7 +133,7 @@ export default function SubmitReportPage() {
   if (existingReport) {
     return (
       <div className="flex flex-col min-h-screen">
-        <Navigation />
+        <Navigation userRole={userRole} />
         <div className="container px-4 md:px-8 py-8">
           <Card>
             <CardContent className="py-12 text-center">
@@ -156,7 +158,7 @@ export default function SubmitReportPage() {
   if (permit.status !== "approved") {
     return (
       <div className="flex flex-col min-h-screen">
-        <Navigation />
+        <Navigation userRole={userRole} />
         <div className="container px-4 md:px-8 py-8">
           <Card>
             <CardContent className="py-12 text-center">
@@ -180,7 +182,7 @@ export default function SubmitReportPage() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <Navigation />
+      <Navigation userRole={userRole} />
       <div className="container px-4 md:px-8 py-8">
         <div className="mb-6">
           <Link href="/my-permits">

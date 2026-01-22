@@ -9,9 +9,11 @@ import { LocationInput } from "@/components/location-input";
 import { BurnStatusCard } from "@/components/burn-status-indicator";
 import { WeatherWidget } from "@/components/weather-widget";
 import { Link } from "wouter";
+import { useAuth } from "@/hooks/use-auth";
 import type { BurnStatusResult } from "@shared/schema";
 
 export default function CheckStatusPage() {
+  const { userRole } = useAuth();
   const [location, setLocation] = useState("");
   const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
   const [searchTriggered, setSearchTriggered] = useState(false);
@@ -55,7 +57,7 @@ export default function CheckStatusPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navigation />
+      <Navigation userRole={userRole} />
       
       <main className="container px-4 md:px-8 py-8 md:py-12">
         <div className="max-w-3xl mx-auto">

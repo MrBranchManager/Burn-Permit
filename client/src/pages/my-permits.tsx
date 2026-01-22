@@ -13,7 +13,7 @@ import type { BurnPermit } from "@shared/schema";
 import { useState, useEffect } from "react";
 
 export default function MyPermitsPage() {
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { isAuthenticated, isLoading: authLoading, userRole } = useAuth();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -77,7 +77,7 @@ export default function MyPermitsPage() {
   if (authLoading) {
     return (
       <div className="min-h-screen bg-background">
-        <Navigation />
+        <Navigation userRole={userRole} />
         <main className="container px-4 md:px-8 py-8">
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
@@ -91,7 +91,7 @@ export default function MyPermitsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navigation />
+      <Navigation userRole={userRole} />
       
       <main className="container px-4 md:px-8 py-8 md:py-12">
         <div className="max-w-4xl mx-auto">

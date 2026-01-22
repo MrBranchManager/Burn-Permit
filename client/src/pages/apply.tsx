@@ -55,7 +55,7 @@ export default function ApplyPage() {
   const [, navigate] = useLocation();
   const [currentStep, setCurrentStep] = useState(1);
   const { toast } = useToast();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, userRole } = useAuth();
 
   const form = useForm<PermitApplicationFormData>({
     resolver: zodResolver(permitApplicationSchema),
@@ -128,7 +128,7 @@ export default function ApplyPage() {
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-background">
-        <Navigation />
+        <Navigation userRole={userRole} />
         <main className="container px-4 md:px-8 py-12">
           <Card className="max-w-lg mx-auto">
             <CardHeader className="text-center">
@@ -153,7 +153,7 @@ export default function ApplyPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navigation />
+      <Navigation userRole={userRole} />
       
       <main className="container px-4 md:px-8 py-8 md:py-12">
         <div className="max-w-2xl mx-auto">
