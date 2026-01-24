@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { 
   ClipboardCheck, 
@@ -84,6 +85,7 @@ export default function CompliancePage() {
   const [complianceScore, setComplianceScore] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const { toast } = useToast();
+  const { userRole } = useAuth();
 
   const { data: stats, isLoading: statsLoading } = useQuery<ComplianceStats>({
     queryKey: ["/api/admin/compliance-stats"],
@@ -171,7 +173,7 @@ export default function CompliancePage() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <Navigation userRole="burn_admin" />
+      <Navigation userRole={userRole} />
       <div className="container px-4 md:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Compliance Tracking</h1>

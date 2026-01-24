@@ -8,11 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Navigation } from "@/components/navigation";
 import { ZoneCard, ZoneCardSkeleton } from "@/components/zone-card";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import { apiRequest } from "@/lib/queryClient";
 import type { BurnZone } from "@shared/schema";
 
 export default function AdminZonesPage() {
   const { toast } = useToast();
+  const { userRole } = useAuth();
   const queryClientInstance = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [updatingZoneId, setUpdatingZoneId] = useState<string | null>(null);
@@ -60,7 +62,7 @@ export default function AdminZonesPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navigation userRole="burn_admin" />
+      <Navigation userRole={userRole} />
       
       <main className="container px-4 md:px-8 py-8">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">

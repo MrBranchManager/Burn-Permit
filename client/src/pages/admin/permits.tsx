@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Navigation } from "@/components/navigation";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { BurnPermit } from "@shared/schema";
 import { format } from "date-fns";
@@ -71,6 +72,7 @@ const burnTypeLabels = {
 
 export default function AdminPermitsPage() {
   const { toast } = useToast();
+  const { userRole } = useAuth();
   const queryClientInstance = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -155,7 +157,7 @@ export default function AdminPermitsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navigation userRole="burn_admin" />
+      <Navigation userRole={userRole} />
       
       <main className="container px-4 md:px-8 py-8">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">

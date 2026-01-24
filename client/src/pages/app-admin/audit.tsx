@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Navigation } from "@/components/navigation";
+import { useAuth } from "@/hooks/use-auth";
 import type { AuditLog } from "@shared/schema";
 import { format } from "date-fns";
 
@@ -50,6 +51,7 @@ const entityLabels: Record<string, string> = {
 };
 
 export default function AuditLogsPage() {
+  const { userRole } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const [actionFilter, setActionFilter] = useState<string>("all");
   const [entityFilter, setEntityFilter] = useState<string>("all");
@@ -72,7 +74,7 @@ export default function AuditLogsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navigation userRole="app_admin" />
+      <Navigation userRole={userRole} />
       
       <main className="container px-4 md:px-8 py-8">
         <div className="mb-8">
