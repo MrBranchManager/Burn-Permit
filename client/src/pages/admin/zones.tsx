@@ -73,12 +73,10 @@ export default function AdminZonesPage() {
             </p>
           </div>
           
-          <Link href="/admin/zones/new">
-            <Button className="gap-2" data-testid="button-add-zone">
-              <Plus className="h-4 w-4" />
-              Add Zone
-            </Button>
-          </Link>
+          <Button className="gap-2" data-testid="button-add-zone" disabled title="Zone creation coming soon">
+            <Plus className="h-4 w-4" />
+            Add Zone
+          </Button>
         </div>
 
         <div className="flex gap-4 mb-6">
@@ -126,12 +124,10 @@ export default function AdminZonesPage() {
                   : "No zones match your current search. Try adjusting your criteria."}
               </p>
               {zones?.length === 0 && (
-                <Link href="/admin/zones/new">
-                  <Button className="gap-2" data-testid="button-create-first-zone">
-                    <Plus className="h-4 w-4" />
-                    Create First Zone
-                  </Button>
-                </Link>
+                <Button className="gap-2" data-testid="button-create-first-zone" disabled title="Zone creation coming soon">
+                  <Plus className="h-4 w-4" />
+                  Create First Zone
+                </Button>
               )}
             </CardContent>
           </Card>

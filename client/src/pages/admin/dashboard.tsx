@@ -20,7 +20,7 @@ interface DashboardStats {
 }
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
+  const { user, userRole } = useAuth();
 
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/admin/stats"],
@@ -40,7 +40,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navigation userRole="burn_admin" />
+      <Navigation userRole={userRole} />
       
       <main className="container px-4 md:px-8 py-8">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
@@ -52,10 +52,10 @@ export default function AdminDashboard() {
           </div>
           
           <div className="flex items-center gap-3">
-            <Link href="/admin/zones/new">
-              <Button variant="outline" className="gap-2" data-testid="button-add-zone">
+            <Link href="/admin/zones">
+              <Button variant="outline" className="gap-2" data-testid="button-manage-zones-header">
                 <MapPin className="h-4 w-4" />
-                Add Zone
+                Manage Zones
               </Button>
             </Link>
           </div>
@@ -161,9 +161,9 @@ export default function AdminDashboard() {
                       <MapPin className="h-6 w-6 text-muted-foreground" />
                     </div>
                     <p className="text-sm text-muted-foreground mb-4">No zones configured yet</p>
-                    <Link href="/admin/zones/new">
+                    <Link href="/admin/zones">
                       <Button variant="outline" size="sm" data-testid="button-create-first-zone">
-                        Create First Zone
+                        Manage Zones
                       </Button>
                     </Link>
                   </div>

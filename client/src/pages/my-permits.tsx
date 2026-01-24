@@ -169,7 +169,7 @@ export default function MyPermitsPage() {
                     : "No permits match your current filters. Try adjusting your search criteria."}
                 </p>
                 {permits?.length === 0 && (
-                  <Link href="/check-status">
+                  <Link href="/">
                     <Button variant="outline" className="gap-2" data-testid="button-check-status-empty">
                       Check Burn Status
                     </Button>
