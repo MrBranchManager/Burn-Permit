@@ -11,6 +11,10 @@ export function registerAuthRoutes(app: Express): void {
       const userId = req.user.claims.sub;
       const user = await authStorage.getUser(userId);
       const userRole = await storage.getUserRole(userId);
+      
+      // Log for debugging auth issues
+      console.log(`[AUTH] User login: id=${userId}, email=${user?.email}, dbRole=${userRole?.role || 'NOT_FOUND'}`);
+      
       res.json({
         ...user,
         role: userRole?.role || "public"
