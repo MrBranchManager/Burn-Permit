@@ -5,31 +5,120 @@ import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integra
 import { insertBurnZoneSchema, insertBurnPermitSchema, permitApplicationSchema, completionReportSchema } from "@shared/schema";
 import { z } from "zod";
 
-// Weather data helper
+// Weather data helper - uses Open-Meteo API (free, no API key required)
 async function getWeatherData(lat?: number, lng?: number) {
-  // Mock weather data for MVP - in production, integrate with OpenWeatherMap or NOAA API
-  const baseTemp = 65 + Math.random() * 20;
-  const humidity = 30 + Math.random() * 40;
-  const windSpeed = 2 + Math.random() * 15;
+  // Default to Boise, ID if no coordinates
+  const latitude = lat ?? 43.6150;
+  const longitude = lng ?? -116.2023;
   
-  let fireDanger: "low" | "moderate" | "high" | "extreme" = "low";
-  if (windSpeed > 15 || humidity < 20) {
-    fireDanger = "extreme";
-  } else if (windSpeed > 10 || humidity < 30) {
-    fireDanger = "high";
-  } else if (windSpeed > 7 || humidity < 40) {
-    fireDanger = "moderate";
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FBoise`;
+    
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Open-Meteo API error: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    const current = data.current;
+    
+    const temperature = Math.round(current.temperature_2m);
+    const humidity = Math.round(current.relative_humidity_2m);
+    const windSpeed = Math.round(current.wind_speed_10m);
+    const windDegrees = current.wind_direction_10m;
+    const weatherCode = current.weather_code;
+    
+    // Convert wind degrees to compass direction
+    const directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    const windDirection = directions[Math.round(windDegrees / 45) % 8];
+    
+    // Map weather codes to conditions
+    const weatherConditions: Record<number, string> = {
+      0: "Clear",
+      1: "Mostly Clear",
+      2: "Partly Cloudy",
+      3: "Overcast",
+      45: "Foggy",
+      48: "Icy Fog",
+      51: "Light Drizzle",
+      53: "Drizzle",
+      55: "Heavy Drizzle",
+      61: "Light Rain",
+      63: "Rain",
+      65: "Heavy Rain",
+      71: "Light Snow",
+      73: "Snow",
+      75: "Heavy Snow",
+      80: "Light Showers",
+      81: "Showers",
+      82: "Heavy Showers",
+      95: "Thunderstorm",
+    };
+    const conditions = weatherConditions[weatherCode] || "Unknown";
+    
+    // Calculate fire danger based on real conditions
+    let fireDanger: "low" | "moderate" | "high" | "extreme" = "low";
+    if (windSpeed > 20 || humidity < 15) {
+      fireDanger = "extreme";
+    } else if (windSpeed > 15 || humidity < 25) {
+      fireDanger = "high";
+    } else if (windSpeed > 10 || humidity < 35) {
+      fireDanger = "moderate";
+    }
+    
+    return {
+      temperature,
+      humidity,
+      windSpeed,
+      windDirection,
+      conditions,
+      fireDanger,
+      aqi: null, // AQI requires a separate API
+    };
+  } catch (error) {
+    console.error("Failed to fetch weather from Open-Meteo:", error);
+    // Fallback to safe defaults if API fails
+    return {
+      temperature: 70,
+      humidity: 40,
+      windSpeed: 5,
+      windDirection: "N",
+      conditions: "Unknown",
+      fireDanger: "moderate" as const,
+      aqi: null,
+    };
   }
-  
-  return {
-    temperature: Math.round(baseTemp),
-    humidity: Math.round(humidity),
-    windSpeed: Math.round(windSpeed),
-    windDirection: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.floor(Math.random() * 8)],
-    conditions: humidity > 60 ? "Cloudy" : "Clear",
-    fireDanger,
-    aqi: 30 + Math.floor(Math.random() * 50),
-  };
+}
+
+// Reverse geocoding helper - uses BigDataCloud API (free, no API key required)
+async function reverseGeocode(lat: number, lng: number) {
+  try {
+    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`;
+    
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`BigDataCloud API error: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    
+    return {
+      address: data.locality ? `${data.locality}, ${data.principalSubdivisionCode || data.principalSubdivision}` : `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+      city: data.locality || data.city || "",
+      state: data.principalSubdivisionCode?.replace("US-", "") || data.principalSubdivision || "",
+      zipCode: data.postcode || "",
+      county: data.localityInfo?.administrative?.find((a: any) => a.adminLevel === 6)?.name || "",
+    };
+  } catch (error) {
+    console.error("Failed to reverse geocode:", error);
+    return {
+      address: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+      city: "",
+      state: "",
+      zipCode: "",
+      county: "",
+    };
+  }
 }
 
 // Role checking middleware
@@ -98,16 +187,29 @@ export async function registerRoutes(
       const { lat, lng, address } = req.query;
       
       let zone;
+      let detectedZipCode: string | undefined;
       let latitude = lat ? parseFloat(lat as string) : undefined;
       let longitude = lng ? parseFloat(lng as string) : undefined;
       
       if (latitude && longitude) {
-        zone = await storage.getZoneByCoordinates(latitude, longitude);
+        // First try to get ZIP code via reverse geocoding
+        const geoData = await reverseGeocode(latitude, longitude);
+        detectedZipCode = geoData.zipCode;
+        
+        if (detectedZipCode) {
+          zone = await storage.getZoneByZipCode(detectedZipCode);
+        }
+        
+        // Fall back to coordinate-based lookup if no ZIP match
+        if (!zone) {
+          zone = await storage.getZoneByCoordinates(latitude, longitude);
+        }
       } else if (address) {
         // Extract zip code from address for simple matching
         const zipMatch = (address as string).match(/\d{5}/);
         if (zipMatch) {
-          zone = await storage.getZoneByZipCode(zipMatch[0]);
+          detectedZipCode = zipMatch[0];
+          zone = await storage.getZoneByZipCode(detectedZipCode);
         }
       }
       
@@ -161,6 +263,7 @@ export async function registerRoutes(
         zone,
         weather,
         reasons,
+        detectedZipCode,
       });
     } catch (error) {
       console.error("Error checking burn status:", error);
@@ -186,14 +289,21 @@ export async function registerRoutes(
   app.get("/api/geocode/reverse", async (req, res) => {
     try {
       const { lat, lng } = req.query;
-      // Mock response for MVP
-      res.json({
-        address: `${lat}, ${lng}`,
-        city: "Sample City",
-        state: "CA",
-        zipCode: "94102",
-      });
+      if (!lat || !lng) {
+        return res.status(400).json({ message: "Latitude and longitude are required" });
+      }
+      
+      const latitude = parseFloat(lat as string);
+      const longitude = parseFloat(lng as string);
+      
+      if (isNaN(latitude) || isNaN(longitude)) {
+        return res.status(400).json({ message: "Invalid coordinates" });
+      }
+      
+      const geoData = await reverseGeocode(latitude, longitude);
+      res.json(geoData);
     } catch (error) {
+      console.error("Geocode error:", error);
       res.status(500).json({ message: "Failed to geocode location" });
     }
   });

@@ -271,4 +271,5 @@ export interface BurnStatusResult {
   zone?: BurnZone;
   weather?: WeatherData;
   reasons?: string[];
+  detectedZipCode?: string;
 }

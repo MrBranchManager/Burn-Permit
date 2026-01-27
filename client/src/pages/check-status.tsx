@@ -134,25 +134,39 @@ export default function CheckStatusPage() {
                 </Card>
               )}
 
-              {statusResult.zone && (
+              {(statusResult.zone || statusResult.detectedZipCode) && (
                 <Card>
                   <CardHeader className="pb-3">
                     <CardTitle className="text-lg flex items-center gap-2">
                       <MapPin className="h-5 w-5" />
-                      Zone Information
+                      Location Information
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-2">
-                      <p className="font-medium">{statusResult.zone.name}</p>
-                      {statusResult.zone.county && (
+                      {statusResult.detectedZipCode && (
                         <p className="text-sm text-muted-foreground">
-                          {statusResult.zone.county}, {statusResult.zone.state}
+                          ZIP Code: <span className="font-medium text-foreground">{statusResult.detectedZipCode}</span>
                         </p>
                       )}
-                      {statusResult.zone.description && (
-                        <p className="text-sm text-muted-foreground mt-2">
-                          {statusResult.zone.description}
+                      {statusResult.zone && (
+                        <>
+                          <p className="font-medium">{statusResult.zone.name}</p>
+                          {statusResult.zone.county && (
+                            <p className="text-sm text-muted-foreground">
+                              {statusResult.zone.county}, {statusResult.zone.state}
+                            </p>
+                          )}
+                          {statusResult.zone.description && (
+                            <p className="text-sm text-muted-foreground mt-2">
+                              {statusResult.zone.description}
+                            </p>
+                          )}
+                        </>
+                      )}
+                      {!statusResult.zone && statusResult.detectedZipCode && (
+                        <p className="text-sm text-muted-foreground">
+                          No specific burn zone defined for this ZIP code.
                         </p>
                       )}
                     </div>
