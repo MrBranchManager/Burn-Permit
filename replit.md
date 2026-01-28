@@ -113,3 +113,39 @@ shared/           # Shared code
 - Session cookies: SameSite=Lax, HttpOnly, Secure (in production)
 - Password hashing: bcryptjs with 12 rounds
 - Password reset tokens: 64-character random tokens, 1-hour expiry
+
+## Demo Accounts
+
+Pre-configured accounts for testing each user role:
+
+| Role | Email | Password |
+|------|-------|----------|
+| Public | public@demo.com | PublicUser123! |
+| Burn Admin | burnadmin@demo.com | BurnAdmin123! |
+| App Admin | appadmin@demo.com | AppAdmin123! |
+
+## Database Seeding
+
+Seed scripts are available to populate the database with demo data:
+
+```bash
+# Seed all data (zones + users)
+tsx server/seed-all.ts
+
+# Seed only demo users
+tsx server/seed-users.ts
+
+# Seed only Idaho burn zones
+tsx server/seed-idaho-zones.ts
+```
+
+The seed scripts are idempotent - they can be run multiple times safely.
+
+## Developer Documentation
+
+A comprehensive developer documentation page is available at `/developer-docs` which includes:
+- System overview and architecture
+- Authentication details and security features
+- API reference for all endpoints
+- Database schema documentation
+- Setup and deployment instructions

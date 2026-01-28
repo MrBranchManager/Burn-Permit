@@ -23,6 +23,7 @@ import LoginPage from "@/pages/login";
 import SignupPage from "@/pages/signup";
 import ForgotPasswordPage from "@/pages/forgot-password";
 import ResetPasswordPage from "@/pages/reset-password";
+import DeveloperDocsPage from "@/pages/developer-docs";
 
 function Router() {
   return (
@@ -35,6 +36,7 @@ function Router() {
       <Route path="/apply" component={ApplyPage} />
       <Route path="/my-permits" component={MyPermitsPage} />
       <Route path="/docs" component={DocsPage} />
+      <Route path="/developer-docs" component={DeveloperDocsPage} />
       <Route path="/routes" component={RoutesPage} />
       
       <Route path="/submit-report/:permitId" component={SubmitReportPage} />
