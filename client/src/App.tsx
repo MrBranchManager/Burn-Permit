@@ -19,11 +19,19 @@ import AppAdminUsersPage from "@/pages/app-admin/users";
 import AuditLogsPage from "@/pages/app-admin/audit";
 import SubmitReportPage from "@/pages/submit-report";
 import CompliancePage from "@/pages/admin/compliance";
+import LoginPage from "@/pages/login";
+import SignupPage from "@/pages/signup";
+import ForgotPasswordPage from "@/pages/forgot-password";
+import ResetPasswordPage from "@/pages/reset-password";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={CheckStatusPage} />
+      <Route path="/login" component={LoginPage} />
+      <Route path="/signup" component={SignupPage} />
+      <Route path="/forgot-password" component={ForgotPasswordPage} />
+      <Route path="/reset-password" component={ResetPasswordPage} />
       <Route path="/apply" component={ApplyPage} />
       <Route path="/my-permits" component={MyPermitsPage} />
       <Route path="/docs" component={DocsPage} />

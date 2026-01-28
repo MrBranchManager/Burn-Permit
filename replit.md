@@ -25,7 +25,8 @@ Preferred communication style: Simple, everyday language.
 - **Runtime**: Node.js with Express.js
 - **Language**: TypeScript (ESM modules)
 - **API Pattern**: RESTful endpoints under `/api/*` prefix
-- **Authentication**: Replit Auth with OpenID Connect (Passport.js strategy)
+- **Authentication**: Custom auth with email/password + OAuth (Google, GitHub)
+- **Password Hashing**: bcryptjs with 12 rounds
 - **Session Management**: PostgreSQL-backed sessions via connect-pg-simple
 
 ### Data Storage
@@ -35,7 +36,9 @@ Preferred communication style: Simple, everyday language.
 - **Migrations**: Drizzle Kit with `db:push` command
 
 ### Key Data Models
-- **Users**: Core auth table managed by Replit Auth
+- **Users**: Core auth table with email/password and OAuth provider linking
+- **AuthProviders**: Links OAuth accounts (Google, GitHub) to users
+- **PasswordResetTokens**: Tracks password reset requests
 - **UserRoles**: Role-based access (public, burn_admin, app_admin)
 - **BurnZones**: Geographic areas with burn status and weather thresholds
 - **BurnPermits**: Applications with status tracking and approval workflow
@@ -51,23 +54,24 @@ Preferred communication style: Simple, everyday language.
 client/           # React frontend
   src/
     components/   # Reusable UI components
-    pages/        # Route components
-    hooks/        # Custom React hooks
+    pages/        # Route components (including login, signup, reset-password)
+    hooks/        # Custom React hooks (use-auth.ts)
     lib/          # Utilities and query client
 server/           # Express backend
   routes.ts       # API endpoints
   storage.ts      # Database operations
   db.ts           # Database connection
-  replit_integrations/auth/  # Auth implementation
+  auth/           # Custom auth implementation (email/password + OAuth)
 shared/           # Shared code
   schema.ts       # Drizzle schema definitions
-  models/         # Shared TypeScript models
+  models/         # Shared TypeScript models (auth.ts)
 ```
 
 ## External Dependencies
 
 ### Authentication
-- **Replit Auth**: OpenID Connect integration for user authentication
+- **Custom Auth**: Email/password signup/login with bcrypt password hashing
+- **OAuth Providers**: Google and GitHub OAuth support
 - Sessions stored in PostgreSQL `sessions` table
 
 ### Database
@@ -75,19 +79,37 @@ shared/           # Shared code
 - Connection via `DATABASE_URL` environment variable
 
 ### Weather Data
-- Currently using mock weather data for MVP
-- Designed for integration with OpenWeatherMap or NOAA API
+- **Open-Meteo API**: Free weather API for real-time temperature, humidity, wind data
+- **BigDataCloud API**: Free reverse geocoding for ZIP code detection from GPS coordinates
 
 ### Environment Variables Required
 - `DATABASE_URL`: PostgreSQL connection string
 - `SESSION_SECRET`: Session encryption key
-- `ISSUER_URL`: Replit OIDC issuer (defaults to https://replit.com/oidc)
-- `REPL_ID`: Replit application identifier
+- `GITHUB_CLIENT_ID`: GitHub OAuth client ID (optional, for GitHub login)
+- `GITHUB_CLIENT_SECRET`: GitHub OAuth client secret (optional, for GitHub login)
+- `GOOGLE_CLIENT_ID`: Google OAuth client ID (optional, for Google login)
 
 ### Key NPM Packages
 - `drizzle-orm` / `drizzle-kit`: Database ORM and migrations
 - `@tanstack/react-query`: Server state management
-- `passport` / `openid-client`: Authentication
+- `bcryptjs`: Password hashing
 - `express-session` / `connect-pg-simple`: Session management
 - `zod`: Runtime validation
 - `date-fns`: Date formatting
+
+### Auth Endpoints
+- `GET /api/auth/csrf-token`: Get CSRF token for session
+- `POST /api/auth/signup`: Create new account with email/password
+- `POST /api/auth/login`: Sign in with email/password
+- `POST /api/auth/logout`: End session
+- `GET /api/auth/user`: Get current user with role
+- `POST /api/auth/forgot-password`: Request password reset
+- `POST /api/auth/reset-password`: Reset password with token
+- `GET /api/auth/oauth/github`: Initiate GitHub OAuth flow
+- `POST /api/auth/oauth/google`: (Disabled) Requires google-auth-library for JWT verification
+
+### Security Features
+- CSRF protection: All state-changing endpoints require X-CSRF-Token header
+- Session cookies: SameSite=Lax, HttpOnly, Secure (in production)
+- Password hashing: bcryptjs with 12 rounds
+- Password reset tokens: 64-character random tokens, 1-hour expiry

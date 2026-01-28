@@ -1,7 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { setupCustomAuth, isAuthenticated } from "./auth/customAuth";
 import { insertBurnZoneSchema, insertBurnPermitSchema, permitApplicationSchema, completionReportSchema } from "@shared/schema";
 import { z } from "zod";
 
@@ -125,11 +125,11 @@ async function reverseGeocode(lat: number, lng: number) {
 function requireRole(...allowedRoles: string[]) {
   return async (req: Request, res: Response, next: NextFunction) => {
     const user = req.user as any;
-    if (!user?.claims?.sub) {
+    if (!user?.id) {
       return res.status(401).json({ message: "Unauthorized" });
     }
     
-    const userRole = await storage.getUserRole(user.claims.sub);
+    const userRole = await storage.getUserRole(user.id);
     const role = userRole?.role;
     
     // If no role found and public is not in allowed roles, deny access
@@ -173,9 +173,32 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // Setup authentication first
-  await setupAuth(app);
-  registerAuthRoutes(app);
+  // Setup custom authentication (email/password + OAuth)
+  await setupCustomAuth(app);
+
+  // ==========================================
+  // AUTH USER ENDPOINT
+  // ==========================================
+  
+  // Get current user with role
+  app.get("/api/auth/user", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userRole = await storage.getUserRole(user.id);
+      
+      res.json({
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        profileImageUrl: user.profileImageUrl,
+        role: userRole?.role || "public"
+      });
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
 
   // ==========================================
   // PUBLIC ENDPOINTS
@@ -316,7 +339,7 @@ export async function registerRoutes(
   app.get("/api/permits/my", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as any;
-      const permits = await storage.getPermitsByApplicant(user.claims.sub);
+      const permits = await storage.getPermitsByApplicant(user.id);
       res.json(permits);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch permits" });
@@ -338,7 +361,7 @@ export async function registerRoutes(
       }
       
       const permit = await storage.createPermit({
-        applicantId: user.claims.sub,
+        applicantId: user.id,
         zoneId,
         propertyAddress: validatedData.propertyAddress,
         propertyCity: validatedData.propertyCity,
@@ -357,7 +380,7 @@ export async function registerRoutes(
       });
       
       await logAction(
-        user.claims.sub,
+        user.id,
         "create",
         "permit",
         permit.id,
@@ -487,7 +510,7 @@ Always check current conditions before burning.
       
       const updated = await storage.updatePermit(req.params.id, {
         status: action === "approve" ? "approved" : "denied",
-        reviewedById: user.claims.sub,
+        reviewedById: user.id,
         reviewedAt: now,
         reviewNotes,
         denialReason: action === "deny" ? denialReason : undefined,
@@ -496,7 +519,7 @@ Always check current conditions before burning.
       });
       
       await logAction(
-        user.claims.sub,
+        user.id,
         action,
         "permit",
         req.params.id,
@@ -529,11 +552,11 @@ Always check current conditions before burning.
       
       const zone = await storage.createZone({
         ...validatedData,
-        createdById: user.claims.sub,
+        createdById: user.id,
       });
       
       await logAction(
-        user.claims.sub,
+        user.id,
         "create",
         "zone",
         zone.id,
@@ -563,7 +586,7 @@ Always check current conditions before burning.
       const updated = await storage.updateZone(req.params.id, req.body);
       
       await logAction(
-        user.claims.sub,
+        user.id,
         "update",
         "zone",
         req.params.id,
@@ -590,7 +613,7 @@ Always check current conditions before burning.
       await storage.deleteZone(req.params.id);
       
       await logAction(
-        user.claims.sub,
+        user.id,
         "delete",
         "zone",
         req.params.id,
@@ -680,7 +703,7 @@ Always check current conditions before burning.
       });
       
       await logAction(
-        adminUser.claims.sub,
+        adminUser.id,
         "create",
         "role",
         newRole.id,
@@ -707,7 +730,7 @@ Always check current conditions before burning.
       }
       
       // Prevent self-demotion
-      if (userId === adminUser.claims.sub) {
+      if (userId === adminUser.id) {
         return res.status(400).json({ message: "Cannot remove your own admin privileges" });
       }
       
@@ -716,7 +739,7 @@ Always check current conditions before burning.
       const user = await storage.getUser(userId);
       
       await logAction(
-        adminUser.claims.sub,
+        adminUser.id,
         "delete",
         "role",
         userRole.id,
@@ -762,7 +785,7 @@ Always check current conditions before burning.
       }
       
       // Verify the user owns this permit
-      if (permit.applicantId !== user.claims.sub) {
+      if (permit.applicantId !== user.id) {
         return res.status(403).json({ message: "You can only submit reports for your own permits" });
       }
       
@@ -779,7 +802,7 @@ Always check current conditions before burning.
       
       const report = await storage.createCompletionReport({
         permitId: data.permitId,
-        submittedById: user.claims.sub,
+        submittedById: user.id,
         actualBurnDate: new Date(data.actualBurnDate),
         actualStartTime: data.actualStartTime,
         actualEndTime: data.actualEndTime,
@@ -800,7 +823,7 @@ Always check current conditions before burning.
       });
       
       await logAction(
-        user.claims.sub,
+        user.id,
         "create",
         "completion_report",
         report.id,
@@ -830,8 +853,8 @@ Always check current conditions before burning.
       }
       
       // Verify ownership or admin access
-      const userRole = await storage.getUserRole(user.claims.sub);
-      if (permit.applicantId !== user.claims.sub && !["burn_admin", "app_admin"].includes(userRole?.role || "")) {
+      const userRole = await storage.getUserRole(user.id);
+      if (permit.applicantId !== user.id && !["burn_admin", "app_admin"].includes(userRole?.role || "")) {
         return res.status(403).json({ message: "Access denied" });
       }
       
@@ -898,7 +921,7 @@ Always check current conditions before burning.
       
       const updated = await storage.updateCompletionReport(id, {
         status,
-        reviewedById: adminUser.claims.sub,
+        reviewedById: adminUser.id,
         reviewedAt: new Date(),
         reviewNotes,
         complianceScore: complianceScore ? parseInt(complianceScore) : undefined,
@@ -907,7 +930,7 @@ Always check current conditions before burning.
       const permit = await storage.getPermit(report.permitId);
       
       await logAction(
-        adminUser.claims.sub,
+        adminUser.id,
         "review",
         "completion_report",
         id,
