@@ -108,6 +108,17 @@ shared/           # Shared code
 - `GET /api/auth/oauth/github`: Initiate GitHub OAuth flow
 - `POST /api/auth/oauth/google`: (Disabled) Requires google-auth-library for JWT verification
 
+### Admin User Management Endpoints (POC)
+- `GET /api/app-admin/users/with-passwords`: Get all users with plaintext passwords (app_admin only)
+- `POST /api/app-admin/users/create`: Create single user with auto-generated password
+- `POST /api/app-admin/users/bulk-create`: Bulk create users from array of user data
+
+**POC Password Features:**
+- Passwords are generated using cryptographic randomness (crypto.randomBytes)
+- 12-character passwords with guaranteed coverage: lowercase, uppercase, numbers, symbols
+- Plaintext passwords stored in `plaintextPassword` column for testing purposes
+- **WARNING**: Plaintext password storage is for POC/testing only - must be removed for production
+
 ### Security Features
 - CSRF protection: All state-changing endpoints require X-CSRF-Token header
 - Session cookies: SameSite=Lax, HttpOnly, Secure (in production)
