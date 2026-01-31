@@ -753,6 +753,157 @@ Always check current conditions before burning.
     }
   });
 
+  // Get all users with passwords (POC only)
+  app.get("/api/app-admin/users/with-passwords", isAuthenticated, requireRole("app_admin"), async (req, res) => {
+    try {
+      const users = await storage.getAllUsersWithPasswords();
+      res.json(users);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch users with passwords" });
+    }
+  });
+
+  // Create single user with auto-generated password
+  app.post("/api/app-admin/users/create", isAuthenticated, requireRole("app_admin"), async (req, res) => {
+    try {
+      const adminUser = req.user as any;
+      const { email, role, jurisdictionId, firstName, lastName } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+      
+      if (!role || !["public", "burn_admin", "app_admin"].includes(role)) {
+        return res.status(400).json({ message: "Valid role is required (public, burn_admin, app_admin)" });
+      }
+      
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ message: "User with this email already exists" });
+      }
+      
+      // Generate random password (12 chars with mixed case, numbers, symbols)
+      const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+      let plaintextPassword = "";
+      for (let i = 0; i < 12; i++) {
+        plaintextPassword += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      
+      // Hash the password
+      const bcrypt = await import("bcryptjs");
+      const passwordHash = await bcrypt.hash(plaintextPassword, 12);
+      
+      // Create user with role
+      const { user, userRole } = await storage.createUserWithRole(
+        email,
+        passwordHash,
+        plaintextPassword,
+        role,
+        role === "burn_admin" ? jurisdictionId : undefined,
+        firstName,
+        lastName
+      );
+      
+      await logAction(
+        adminUser.id,
+        "create",
+        "user",
+        user.id,
+        `Created user ${email} with role ${role}`,
+        req.ip
+      );
+      
+      res.status(201).json({ 
+        user: { ...user, plaintextPassword },
+        role: userRole 
+      });
+    } catch (error: any) {
+      console.error("Create user error:", error);
+      res.status(500).json({ message: error.message || "Failed to create user" });
+    }
+  });
+
+  // Bulk create users
+  app.post("/api/app-admin/users/bulk-create", isAuthenticated, requireRole("app_admin"), async (req, res) => {
+    try {
+      const adminUser = req.user as any;
+      const { users: userList } = req.body;
+      
+      if (!Array.isArray(userList) || userList.length === 0) {
+        return res.status(400).json({ message: "Users array is required" });
+      }
+      
+      const bcrypt = await import("bcryptjs");
+      const results: { success: any[]; failed: any[] } = { success: [], failed: [] };
+      
+      for (const userData of userList) {
+        try {
+          const { email, role, jurisdictionId, firstName, lastName } = userData;
+          
+          if (!email) {
+            results.failed.push({ email: userData.email || "unknown", reason: "Email is required" });
+            continue;
+          }
+          
+          if (!role || !["public", "burn_admin", "app_admin"].includes(role)) {
+            results.failed.push({ email, reason: "Invalid role" });
+            continue;
+          }
+          
+          // Check if user already exists
+          const existingUser = await storage.getUserByEmail(email);
+          if (existingUser) {
+            results.failed.push({ email, reason: "User already exists" });
+            continue;
+          }
+          
+          // Generate random password
+          const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+          let plaintextPassword = "";
+          for (let i = 0; i < 12; i++) {
+            plaintextPassword += chars.charAt(Math.floor(Math.random() * chars.length));
+          }
+          
+          const passwordHash = await bcrypt.hash(plaintextPassword, 12);
+          
+          const { user, userRole } = await storage.createUserWithRole(
+            email,
+            passwordHash,
+            plaintextPassword,
+            role,
+            role === "burn_admin" ? jurisdictionId : undefined,
+            firstName,
+            lastName
+          );
+          
+          results.success.push({ 
+            email, 
+            password: plaintextPassword, 
+            role,
+            userId: user.id 
+          });
+          
+          await logAction(
+            adminUser.id,
+            "create",
+            "user",
+            user.id,
+            `Bulk created user ${email} with role ${role}`,
+            req.ip
+          );
+        } catch (err: any) {
+          results.failed.push({ email: userData.email || "unknown", reason: err.message || "Unknown error" });
+        }
+      }
+      
+      res.status(201).json(results);
+    } catch (error: any) {
+      console.error("Bulk create users error:", error);
+      res.status(500).json({ message: error.message || "Failed to bulk create users" });
+    }
+  });
+
   // Get audit logs
   app.get("/api/app-admin/audit-logs", isAuthenticated, requireRole("app_admin"), async (req, res) => {
     try {

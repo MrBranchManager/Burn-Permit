@@ -28,6 +28,9 @@ export interface IStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   getAllUsers(roleFilter?: string): Promise<(User & { role?: UserRole })[]>;
+  getAllUsersWithPasswords(): Promise<(User & { role?: UserRole })[]>;
+  createUserWithPassword(email: string, passwordHash: string, plaintextPassword: string, firstName?: string, lastName?: string): Promise<User>;
+  createUserWithRole(email: string, passwordHash: string, plaintextPassword: string, role: string, jurisdictionId?: string, firstName?: string, lastName?: string): Promise<{ user: User; userRole: UserRole }>;
   
   // User Role operations
   getUserRole(userId: string): Promise<UserRole | undefined>;
@@ -126,6 +129,63 @@ export class DatabaseStorage implements IStorage {
     }
     
     return result;
+  }
+
+  async getAllUsersWithPasswords(): Promise<(User & { role?: UserRole })[]> {
+    const allUsers = await db.select().from(users).orderBy(desc(users.createdAt));
+    const roles = await db.select().from(userRoles);
+    const zones = await db.select().from(burnZones);
+    
+    const roleMap = new Map(roles.map(r => [r.userId, r]));
+    const zoneMap = new Map(zones.map(z => [z.id, z]));
+    
+    return allUsers.map(user => {
+      const userRole = roleMap.get(user.id);
+      return {
+        ...user,
+        role: userRole ? {
+          ...userRole,
+          jurisdiction: userRole.jurisdictionId ? zoneMap.get(userRole.jurisdictionId) : undefined
+        } : undefined,
+      };
+    });
+  }
+
+  async createUserWithPassword(email: string, passwordHash: string, plaintextPassword: string, firstName?: string, lastName?: string): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values({
+        email,
+        passwordHash,
+        plaintextPassword,
+        firstName,
+        lastName,
+        emailVerified: true, // Admin-created users are pre-verified
+      })
+      .returning();
+    return user;
+  }
+
+  async createUserWithRole(
+    email: string, 
+    passwordHash: string, 
+    plaintextPassword: string, 
+    role: string, 
+    jurisdictionId?: string, 
+    firstName?: string, 
+    lastName?: string
+  ): Promise<{ user: User; userRole: UserRole }> {
+    // Create user first
+    const user = await this.createUserWithPassword(email, passwordHash, plaintextPassword, firstName, lastName);
+    
+    // Then create role
+    const userRole = await this.createUserRole({
+      userId: user.id,
+      role: role as any,
+      jurisdictionId,
+    });
+    
+    return { user, userRole };
   }
 
   // User Role operations
