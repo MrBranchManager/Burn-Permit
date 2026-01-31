@@ -1,9 +1,41 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
+import { randomBytes } from "crypto";
 import { storage } from "./storage";
 import { setupCustomAuth, isAuthenticated } from "./auth/customAuth";
 import { insertBurnZoneSchema, insertBurnPermitSchema, permitApplicationSchema, completionReportSchema } from "@shared/schema";
 import { z } from "zod";
+
+// Cryptographically secure password generator (POC)
+function generateSecurePassword(length: number = 12): string {
+  const lowercase = "abcdefghijklmnopqrstuvwxyz";
+  const uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const numbers = "0123456789";
+  const symbols = "!@#$%^&*";
+  const allChars = lowercase + uppercase + numbers + symbols;
+  
+  // Ensure at least one of each category
+  const bytes = randomBytes(length);
+  let password = "";
+  password += lowercase[bytes[0] % lowercase.length];
+  password += uppercase[bytes[1] % uppercase.length];
+  password += numbers[bytes[2] % numbers.length];
+  password += symbols[bytes[3] % symbols.length];
+  
+  // Fill remaining characters
+  for (let i = 4; i < length; i++) {
+    password += allChars[bytes[i] % allChars.length];
+  }
+  
+  // Shuffle the password (Fisher-Yates with crypto random)
+  const shuffleBytes = randomBytes(length);
+  const arr = password.split("");
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = shuffleBytes[i] % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr.join("");
+}
 
 // Weather data helper - uses Open-Meteo API (free, no API key required)
 async function getWeatherData(lat?: number, lng?: number) {
@@ -783,12 +815,8 @@ Always check current conditions before burning.
         return res.status(400).json({ message: "User with this email already exists" });
       }
       
-      // Generate random password (12 chars with mixed case, numbers, symbols)
-      const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
-      let plaintextPassword = "";
-      for (let i = 0; i < 12; i++) {
-        plaintextPassword += chars.charAt(Math.floor(Math.random() * chars.length));
-      }
+      // Generate cryptographically secure password
+      const plaintextPassword = generateSecurePassword(12);
       
       // Hash the password
       const bcrypt = await import("bcryptjs");
@@ -858,12 +886,8 @@ Always check current conditions before burning.
             continue;
           }
           
-          // Generate random password
-          const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
-          let plaintextPassword = "";
-          for (let i = 0; i < 12; i++) {
-            plaintextPassword += chars.charAt(Math.floor(Math.random() * chars.length));
-          }
+          // Generate cryptographically secure password
+          const plaintextPassword = generateSecurePassword(12);
           
           const passwordHash = await bcrypt.hash(plaintextPassword, 12);
           
