@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link, useLocation } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,13 +9,67 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, Mail, Lock, Flame } from "lucide-react";
 import { SiGoogle, SiGithub } from "react-icons/si";
+import { apiRequest } from "@/lib/queryClient";
+
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (config: any) => void;
+          prompt: () => void;
+          renderButton: (element: HTMLElement, config: any) => void;
+        };
+      };
+    };
+  }
+}
 
 export default function LoginPage() {
   const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
   const { login, isLoggingIn, isAuthenticated } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [googleReady, setGoogleReady] = useState(false);
+
+  const handleGoogleCredentialResponse = useCallback(async (response: any) => {
+    setIsGoogleLoading(true);
+    setError(null);
+    try {
+      await apiRequest("POST", "/api/auth/oauth/google", { credential: response.credential });
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      setLocation("/");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Google login failed");
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  }, [queryClient, setLocation]);
+
+  useEffect(() => {
+    // Load Google Identity Services script
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      if (window.google) {
+        window.google.accounts.id.initialize({
+          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+          callback: handleGoogleCredentialResponse,
+        });
+        setGoogleReady(true);
+      }
+    };
+    document.body.appendChild(script);
+
+    return () => {
+      document.body.removeChild(script);
+    };
+  }, [handleGoogleCredentialResponse]);
 
   if (isAuthenticated) {
     setLocation("/");
@@ -35,6 +90,12 @@ export default function LoginPage() {
 
   const handleGitHubLogin = () => {
     window.location.href = "/api/auth/oauth/github";
+  };
+
+  const handleGoogleLogin = () => {
+    if (window.google) {
+      window.google.accounts.id.prompt();
+    }
   };
 
   return (
@@ -123,11 +184,15 @@ export default function LoginPage() {
             <Button
               variant="outline"
               type="button"
-              disabled
-              className="opacity-50"
+              onClick={handleGoogleLogin}
+              disabled={!googleReady || isGoogleLoading}
               data-testid="button-google-login"
             >
-              <SiGoogle className="mr-2 h-4 w-4" />
+              {isGoogleLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <SiGoogle className="mr-2 h-4 w-4" />
+              )}
               Google
             </Button>
             <Button
@@ -140,10 +205,6 @@ export default function LoginPage() {
               GitHub
             </Button>
           </div>
-          
-          <p className="text-xs text-muted-foreground text-center">
-            Google login requires API credentials. GitHub login is available if configured.
-          </p>
         </CardContent>
         <CardFooter className="flex justify-center">
           <p className="text-sm text-muted-foreground">
