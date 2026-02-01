@@ -6,6 +6,7 @@ import { db } from "../db";
 import { users, authProviders, passwordResetTokens } from "@shared/models/auth";
 import { eq, and } from "drizzle-orm";
 import crypto from "crypto";
+import { OAuth2Client } from "google-auth-library";
 
 const SALT_ROUNDS = 12;
 
@@ -296,18 +297,8 @@ export async function setupCustomAuth(app: Express) {
     }
   });
 
-  // Google OAuth callback handler - DISABLED until proper JWT verification is implemented
-  // To enable Google OAuth:
-  // 1. Install google-auth-library package
-  // 2. Verify the ID token using Google's OAuth2Client.verifyIdToken()
-  // 3. Set GOOGLE_CLIENT_ID environment variable
+  // Google OAuth callback handler with proper JWT verification
   app.post("/api/auth/oauth/google", async (req: Request, res: Response) => {
-    // Google OAuth is disabled for security - tokens must be verified with Google's public keys
-    return res.status(501).json({ 
-      message: "Google OAuth is not yet configured. Please use email/password or GitHub login." 
-    });
-    
-    /* Placeholder for future implementation with proper verification:
     try {
       const { credential } = req.body;
       
@@ -315,18 +306,28 @@ export async function setupCustomAuth(app: Express) {
         return res.status(400).json({ message: "Google credential is required" });
       }
 
-      // TODO: Verify token using google-auth-library
-      // const ticket = await client.verifyIdToken({
-      //   idToken: credential,
-      //   audience: process.env.GOOGLE_CLIENT_ID
-      // });
-      // const payload = ticket.getPayload();
+      const clientId = process.env.GOOGLE_CLIENT_ID;
+      if (!clientId) {
+        return res.status(500).json({ message: "Google OAuth not configured. Please set GOOGLE_CLIENT_ID." });
+      }
 
-      const payload = JSON.parse(
-        Buffer.from(credential.split(".")[1], "base64").toString()
-      );
+      // Verify the ID token using Google's OAuth2Client
+      const client = new OAuth2Client(clientId);
+      const ticket = await client.verifyIdToken({
+        idToken: credential,
+        audience: clientId,
+      });
+      
+      const payload = ticket.getPayload();
+      if (!payload) {
+        return res.status(400).json({ message: "Invalid Google token" });
+      }
 
       const { sub: googleId, email, given_name, family_name, picture } = payload;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Google account email is required" });
+      }
 
       // Check if OAuth account exists
       const [existingProvider] = await db
@@ -365,8 +366,8 @@ export async function setupCustomAuth(app: Express) {
             .insert(users)
             .values({
               email,
-              firstName: given_name,
-              lastName: family_name,
+              firstName: given_name || "",
+              lastName: family_name || "",
               profileImageUrl: picture,
               emailVerified: true,
             })
@@ -407,7 +408,6 @@ export async function setupCustomAuth(app: Express) {
       console.error("Google OAuth error:", error);
       res.status(500).json({ message: "Google authentication failed" });
     }
-    */
   });
 
   // GitHub OAuth - redirect to GitHub
