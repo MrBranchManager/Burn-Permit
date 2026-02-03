@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Flame, Map, FileText, Users, Settings, LogOut, Menu, X, BookOpen, ClipboardCheck } from "lucide-react";
+import { Flame, Map, FileText, Users, Settings, LogOut, Menu, X, BookOpen, ClipboardCheck, Code } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
@@ -41,6 +41,7 @@ export function Navigation({ userRole = "public" }: NavigationProps) {
     { href: "/app-admin/dashboard", label: "App Dashboard", icon: Settings },
     { href: "/app-admin/users", label: "Users", icon: Users },
     { href: "/app-admin/audit", label: "Audit Logs", icon: FileText },
+    { href: "/routes", label: "API Routes", icon: Code },
   ];
 
   const getUserInitials = () => {
@@ -224,6 +225,12 @@ export function Navigation({ userRole = "public" }: NavigationProps) {
                       <Link href="/app-admin/audit" className="w-full cursor-pointer">
                         <FileText className="mr-2 h-4 w-4" />
                         Audit Logs
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/routes" className="w-full cursor-pointer">
+                        <Code className="mr-2 h-4 w-4" />
+                        API Routes
                       </Link>
                     </DropdownMenuItem>
                   </>

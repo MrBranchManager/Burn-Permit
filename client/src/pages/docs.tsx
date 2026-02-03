@@ -2,6 +2,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Navigation } from "@/components/navigation";
+import { useAuth } from "@/hooks/use-auth";
 import { 
   LogIn, 
   MapPin, 
@@ -15,12 +17,21 @@ import {
   Flame,
   ClipboardList,
   UserCog,
-  ScrollText
+  ScrollText,
+  Key,
+  Mail,
+  Lock,
+  Github
 } from "lucide-react";
+import { SiGoogle } from "react-icons/si";
 
 export default function DocsPage() {
+  const { userRole } = useAuth();
+  
   return (
     <div className="min-h-screen bg-background">
+      <Navigation userRole={userRole} />
+      
       <div className="container mx-auto px-4 py-8 max-w-4xl">
         <div className="mb-8">
           <h1 className="text-4xl font-bold mb-2">Documentation</h1>
@@ -62,7 +73,7 @@ export default function DocsPage() {
                 <div className="p-4 rounded-lg bg-muted">
                   <h4 className="font-semibold mb-2">App Administrators</h4>
                   <p className="text-sm text-muted-foreground">
-                    Manage user roles, view system audit logs
+                    Manage user accounts and roles, view system audit logs
                   </p>
                 </div>
               </div>
@@ -76,37 +87,100 @@ export default function DocsPage() {
                 Getting Started
               </CardTitle>
               <CardDescription>
-                How to sign in and access the system
+                How to create an account and sign in
               </CardDescription>
             </CardHeader>
             <CardContent>
+              <div className="mb-4 p-4 rounded-lg bg-muted">
+                <p className="text-sm text-muted-foreground">
+                  <strong>Sign in methods available:</strong> Email & Password, Google Sign In, or GitHub Sign In. 
+                  Click the sections below for detailed instructions.
+                </p>
+              </div>
               <Accordion type="single" collapsible className="w-full">
-                <AccordionItem value="signin">
-                  <AccordionTrigger data-testid="accordion-signin">How to Sign In</AccordionTrigger>
+                <AccordionItem value="signup">
+                  <AccordionTrigger data-testid="accordion-signup">Creating an Account</AccordionTrigger>
                   <AccordionContent>
                     <ol className="list-decimal list-inside space-y-2 text-muted-foreground">
-                      <li>Click the <strong>"Sign In"</strong> button in the top right corner of the navigation bar</li>
-                      <li>You'll be redirected to the Replit authentication page</li>
-                      <li>Choose your preferred sign-in method:
-                        <ul className="list-disc list-inside ml-4 mt-2">
-                          <li>Replit account</li>
-                          <li>Google</li>
-                          <li>GitHub</li>
-                          <li>Apple</li>
-                          <li>Email and password</li>
+                      <li>Click the <strong>"Sign In"</strong> button in the top right corner</li>
+                      <li>On the login page, click <strong>"Create an account"</strong> link</li>
+                      <li>Fill in your details:
+                        <ul className="list-disc list-inside ml-4 mt-2 space-y-1">
+                          <li><strong>First Name</strong> and <strong>Last Name</strong> - Your full name</li>
+                          <li><strong>Email</strong> - A valid email address (this will be your username)</li>
+                          <li><strong>Password</strong> - Choose a secure password (minimum 8 characters)</li>
                         </ul>
                       </li>
-                      <li>After successful authentication, you'll be redirected back to the application</li>
-                      <li>Your name will appear in the navigation bar confirming you're signed in</li>
+                      <li>Click <strong>"Create Account"</strong> to register</li>
+                      <li>You'll be automatically signed in and redirected to the home page</li>
                     </ol>
                   </AccordionContent>
                 </AccordionItem>
+                <AccordionItem value="signin">
+                  <AccordionTrigger data-testid="accordion-signin">Signing In</AccordionTrigger>
+                  <AccordionContent>
+                    <div className="space-y-4">
+                      <p className="text-muted-foreground">You can sign in using one of three methods:</p>
+                      
+                      <div className="space-y-3">
+                        <div className="flex items-start gap-3 p-3 rounded-lg bg-muted">
+                          <Mail className="h-5 w-5 mt-0.5 text-primary" />
+                          <div>
+                            <h5 className="font-medium">Email & Password</h5>
+                            <p className="text-sm text-muted-foreground">
+                              Enter your registered email and password, then click "Sign In"
+                            </p>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-start gap-3 p-3 rounded-lg bg-muted">
+                          <SiGoogle className="h-5 w-5 mt-0.5 text-red-500" />
+                          <div>
+                            <h5 className="font-medium">Google Sign In</h5>
+                            <p className="text-sm text-muted-foreground">
+                              Click the "Google" button to sign in with your Google account. 
+                              If this is your first time, an account will be created automatically.
+                            </p>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-start gap-3 p-3 rounded-lg bg-muted">
+                          <Github className="h-5 w-5 mt-0.5" />
+                          <div>
+                            <h5 className="font-medium">GitHub Sign In</h5>
+                            <p className="text-sm text-muted-foreground">
+                              Click the "GitHub" button to sign in with your GitHub account. 
+                              If this is your first time, an account will be created automatically.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="forgot-password">
+                  <AccordionTrigger data-testid="accordion-forgot-password">Forgot Password</AccordionTrigger>
+                  <AccordionContent>
+                    <ol className="list-decimal list-inside space-y-2 text-muted-foreground">
+                      <li>On the login page, click <strong>"Forgot password?"</strong></li>
+                      <li>Enter your registered email address</li>
+                      <li>Click <strong>"Send Reset Link"</strong></li>
+                      <li>Check your email for a password reset link (valid for 1 hour)</li>
+                      <li>Click the link and enter your new password</li>
+                      <li>Sign in with your new password</li>
+                    </ol>
+                    <p className="text-sm text-muted-foreground mt-3">
+                      <strong>Note:</strong> If you signed up using Google or GitHub, you won't have a password. 
+                      Use those providers to sign in instead.
+                    </p>
+                  </AccordionContent>
+                </AccordionItem>
                 <AccordionItem value="signout">
-                  <AccordionTrigger data-testid="accordion-signout">How to Sign Out</AccordionTrigger>
+                  <AccordionTrigger data-testid="accordion-signout">Signing Out</AccordionTrigger>
                   <AccordionContent>
                     <p className="text-muted-foreground">
-                      Click your name in the navigation bar, then select <strong>"Sign Out"</strong> from 
-                      the dropdown menu. You'll be logged out and returned to the home page.
+                      Click your profile picture in the navigation bar, then select <strong>"Log out"</strong> from 
+                      the dropdown menu. You'll be signed out and returned to the home page.
                     </p>
                   </AccordionContent>
                 </AccordionItem>
@@ -279,7 +353,7 @@ export default function DocsPage() {
                   <li><strong>View status:</strong> See if your application is pending, approved, denied, or expired</li>
                   <li><strong>Read reviewer notes:</strong> Check any conditions or feedback from the reviewing official</li>
                   <li><strong>Download permit:</strong> Access your approved permit document with QR code for verification</li>
-                  <li><strong>Check expiration:</strong> View when your approved permit expires</li>
+                  <li><strong>Submit completion report:</strong> After burning, report details for compliance tracking</li>
                   <li><strong>Track history:</strong> See all your past permit applications and their outcomes</li>
                 </ul>
 
@@ -340,6 +414,18 @@ export default function DocsPage() {
                         <li><strong>Review details:</strong> Examine applicant information, burn location, and proposed materials</li>
                         <li><strong>Approve permits:</strong> Grant permission with optional conditions or notes</li>
                         <li><strong>Deny permits:</strong> Reject applications with required explanation</li>
+                        <li><strong>Filter by status:</strong> View pending, approved, denied, or expired permits</li>
+                      </ul>
+                    </AccordionContent>
+                  </AccordionItem>
+                  <AccordionItem value="compliance">
+                    <AccordionTrigger data-testid="accordion-compliance">Compliance Tracking</AccordionTrigger>
+                    <AccordionContent>
+                      <ul className="list-disc list-inside space-y-2 text-muted-foreground">
+                        <li><strong>Review completion reports:</strong> Examine post-burn reports submitted by permit holders</li>
+                        <li><strong>Verify compliance:</strong> Check if burns were conducted according to permit terms</li>
+                        <li><strong>Score compliance:</strong> Assign compliance scores for regulatory tracking</li>
+                        <li><strong>View statistics:</strong> Monitor overall compliance rates and trends</li>
                       </ul>
                     </AccordionContent>
                   </AccordionItem>
@@ -361,7 +447,7 @@ export default function DocsPage() {
             <CardContent>
               <div className="space-y-4">
                 <p className="text-muted-foreground">
-                  App administrators manage user access and monitor system activity.
+                  App administrators manage user accounts, assign roles, and monitor system activity.
                 </p>
 
                 <Accordion type="single" collapsible className="w-full">
@@ -370,9 +456,12 @@ export default function DocsPage() {
                     <AccordionContent>
                       <ul className="list-disc list-inside space-y-2 text-muted-foreground">
                         <li><strong>View users:</strong> See all registered users in the system</li>
+                        <li><strong>Create users:</strong> Add new user accounts with auto-generated passwords</li>
+                        <li><strong>Bulk import:</strong> Create multiple users at once via CSV import</li>
                         <li><strong>Assign roles:</strong> Promote users to Burn Admin or App Admin</li>
                         <li><strong>Assign jurisdictions:</strong> Link burn admins to specific zones</li>
                         <li><strong>Remove roles:</strong> Revoke administrative privileges</li>
+                        <li><strong>Filter by role:</strong> View only public users, burn admins, or app admins</li>
                       </ul>
                     </AccordionContent>
                   </AccordionItem>
@@ -382,12 +471,73 @@ export default function DocsPage() {
                       <ul className="list-disc list-inside space-y-2 text-muted-foreground">
                         <li><strong>Activity tracking:</strong> View all system actions with timestamps</li>
                         <li><strong>User actions:</strong> See who performed each action</li>
-                        <li><strong>Filter logs:</strong> Search by user, action type, or date range</li>
+                        <li><strong>Filter by action:</strong> View create, update, delete, approve, deny, or login events</li>
+                        <li><strong>Filter by entity:</strong> Filter logs by permits, zones, users, or roles</li>
+                        <li><strong>IP tracking:</strong> View IP addresses for security auditing</li>
                         <li><strong>Compliance:</strong> Maintain records for regulatory requirements</li>
                       </ul>
                     </AccordionContent>
                   </AccordionItem>
+                  <AccordionItem value="api-routes">
+                    <AccordionTrigger data-testid="accordion-api-routes">API Routes (Developer)</AccordionTrigger>
+                    <AccordionContent>
+                      <ul className="list-disc list-inside space-y-2 text-muted-foreground">
+                        <li><strong>View all endpoints:</strong> See all available API routes in the system</li>
+                        <li><strong>Authentication details:</strong> Understand which endpoints require authentication</li>
+                        <li><strong>Role requirements:</strong> See which roles can access each endpoint</li>
+                        <li><strong>Request/response details:</strong> Technical documentation for integration</li>
+                      </ul>
+                    </AccordionContent>
+                  </AccordionItem>
                 </Accordion>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Key className="h-5 w-5 text-amber-500" />
+                Demo Accounts
+              </CardTitle>
+              <CardDescription>
+                Pre-configured test accounts for exploring the system
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <p className="text-muted-foreground">
+                  The following demo accounts are available for testing each user role:
+                </p>
+                
+                <div className="grid gap-3">
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-muted">
+                    <Badge variant="outline">Public</Badge>
+                    <div className="font-mono text-sm">
+                      <p>Email: <strong>public@demo.com</strong></p>
+                      <p>Password: <strong>PublicUser123!</strong></p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                    <Badge variant="outline" className="bg-blue-500/20 text-blue-700 dark:text-blue-400">Burn Admin</Badge>
+                    <div className="font-mono text-sm">
+                      <p>Email: <strong>burnadmin@demo.com</strong></p>
+                      <p>Password: <strong>BurnAdmin123!</strong></p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-purple-500/10 border border-purple-500/20">
+                    <Badge variant="outline" className="bg-purple-500/20 text-purple-700 dark:text-purple-400">App Admin</Badge>
+                    <div className="font-mono text-sm">
+                      <p>Email: <strong>appadmin@demo.com</strong></p>
+                      <p>Password: <strong>AppAdmin123!</strong></p>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-sm text-muted-foreground">
+                  <strong>Note:</strong> These accounts are for demonstration purposes. In a production environment, 
+                  you would create your own accounts and have administrators assign appropriate roles.
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -438,6 +588,27 @@ export default function DocsPage() {
                       Administrator access is granted by existing App Administrators to verified fire 
                       officials and authorized personnel. Contact your fire department or agency's 
                       system administrator to request access.
+                    </p>
+                  </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="faq-5">
+                  <AccordionTrigger data-testid="accordion-faq-5">Can I use Google or GitHub to sign in if I already have an email account?</AccordionTrigger>
+                  <AccordionContent>
+                    <p className="text-muted-foreground">
+                      Yes! If your Google or GitHub email matches an existing account, signing in with 
+                      those providers will link them to your existing account. You can then use either 
+                      method to sign in.
+                    </p>
+                  </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="faq-6">
+                  <AccordionTrigger data-testid="accordion-faq-6">What is a completion report?</AccordionTrigger>
+                  <AccordionContent>
+                    <p className="text-muted-foreground">
+                      After completing an approved burn, you should submit a completion report detailing 
+                      the actual burn date, conditions, any issues encountered, and whether the fire was 
+                      properly contained. This helps administrators track compliance and improve the 
+                      permitting process.
                     </p>
                   </AccordionContent>
                 </AccordionItem>

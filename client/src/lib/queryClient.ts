@@ -53,12 +53,37 @@ export async function apiRequest(
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";
+
+function buildUrlFromQueryKey(queryKey: readonly unknown[]): string {
+  // First element is always the base URL path
+  const basePath = queryKey[0] as string;
+  
+  // If there's a second element and it's an object, treat it as query params
+  if (queryKey.length > 1 && typeof queryKey[1] === "object" && queryKey[1] !== null) {
+    const params = queryKey[1] as Record<string, unknown>;
+    const searchParams = new URLSearchParams();
+    
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null) {
+        searchParams.append(key, String(value));
+      }
+    }
+    
+    const queryString = searchParams.toString();
+    return queryString ? `${basePath}?${queryString}` : basePath;
+  }
+  
+  // Otherwise just join with "/" for backwards compatibility with simple string arrays
+  return queryKey.join("/");
+}
+
 export const getQueryFn: <T>(options: {
   on401: UnauthorizedBehavior;
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const res = await fetch(queryKey.join("/") as string, {
+    const url = buildUrlFromQueryKey(queryKey);
+    const res = await fetch(url, {
       credentials: "include",
     });
 
